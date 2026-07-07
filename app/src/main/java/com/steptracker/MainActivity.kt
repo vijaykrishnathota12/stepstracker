@@ -36,6 +36,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.*
 import com.steptracker.data.db.AppDatabase
 import com.steptracker.data.repository.FitnessRepository
+import com.steptracker.data.repository.WeatherRepository
 import com.steptracker.notifications.NotificationHelper
 import com.steptracker.ui.screens.*
 import com.steptracker.ui.theme.AppColors
@@ -66,6 +67,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         repo = FitnessRepository(AppDatabase.getInstance(this), this)
+        val weatherRepo = WeatherRepository(this)
 
         // Set up notification channels
         NotificationHelper.setup(this)
@@ -99,7 +101,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val vm: FitnessViewModel = viewModel(
-                factory = FitnessViewModelFactory(repo)
+                factory = FitnessViewModelFactory(repo, weatherRepo)
             )
             AppRoot(vm)
         }

@@ -19,15 +19,24 @@
     <path android:fillColor="#0D1B36"
         android:pathData="M54,54m-27,0a27,27 0,1 1,54 0a27,27 0,1 1,-54 0"/>
 
-    <!-- Planet body -->
-    <path android:fillColor="#3D5DC7"
+    <!-- Ocean body -->
+    <path android:fillColor="#2E75B6"
         android:pathData="M54,54m-24,0a24,24 0,1 1,48 0a24,24 0,1 1,-48 0"/>
 
-    <!-- Planet gradient illusion — layered highlight circles -->
-    <path android:fillColor="#3B82F6" android:fillAlpha="0.65"
+    <!-- Ocean highlight (upper-left "sun glint") -->
+    <path android:fillColor="#6EC1E8" android:fillAlpha="0.55"
         android:pathData="M48,48m-16,0a16,16 0,1 1,32 0a16,16 0,1 1,-32 0"/>
-    <path android:fillColor="#22D3EE" android:fillAlpha="0.55"
-        android:pathData="M44,44m-8,0a8,8 0,1 1,16 0a8,8 0,1 1,-16 0"/>
+
+    <!-- Continents — clipped to the planet's own circle so they can't spill over the edge -->
+    <group>
+        <clip-path android:pathData="M54,54m-24,0a24,24 0,1 1,48 0a24,24 0,1 1,-48 0"/>
+        <path android:fillColor="#4F8B3B"
+            android:pathData="M42,40 a11,8 0,1 1,22 0 a11,8 0,1 1,-22 0 Z"/>
+        <path android:fillColor="#3E7A34"
+            android:pathData="M60,62 a9,7 0,1 1,18 0 a9,7 0,1 1,-18 0 Z"/>
+        <path android:fillColor="#4F8B3B"
+            android:pathData="M36,64m-3.5,0a3.5,3.5 0,1 1,7 0a3.5,3.5 0,1 1,-7 0"/>
+    </group>
 
     <!-- Satellite glow + body -->
     <path android:fillColor="#10B981" android:fillAlpha="0.30"

@@ -3,6 +3,8 @@ package com.steptracker.viewmodel
 import androidx.lifecycle.*
 import com.steptracker.data.model.*
 import com.steptracker.data.repository.FitnessRepository
+import com.steptracker.data.repository.WeatherInfo
+import com.steptracker.data.repository.WeatherRepository
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -29,6 +31,7 @@ data class FitnessUiState(
     val userHeightCm  : Float   = 0f,
     val userWeightKg  : Float   = 0f,
     val userGender    : String  = "Not specified",
+    val userPhotoPath : String? = null,
 
     // Weight
     val todayWeightKg : Float   = 0f,
@@ -40,10 +43,17 @@ data class FitnessUiState(
 
     // Lifetime stats
     val totalStepsAllTime : Int    = 0,
-    val memberSinceDate   : String? = null
+    val memberSinceDate   : String? = null,
+
+    // Weather (the app's one online feature — everything else stays local)
+    val weather        : WeatherInfo? = null,
+    val weatherLoading  : Boolean = false
 )
 
-class FitnessViewModel(private val repo: FitnessRepository) : ViewModel() {
+class FitnessViewModel(
+    private val repo: FitnessRepository,
+    private val weatherRepo: WeatherRepository
+) : ViewModel() {
 
     private val _state = MutableStateFlow(
         FitnessUiState(
@@ -128,12 +138,13 @@ class FitnessViewModel(private val repo: FitnessRepository) : ViewModel() {
 
                     _state.update {
                         it.copy(
-                            userName     = p.name,
-                            userAge      = p.age,
-                            userHeightCm = p.heightCm,
-                            userWeightKg = p.weightKg,
-                            userGender   = p.gender,
-                            bmi          = bmi
+                            userName      = p.name,
+                            userAge       = p.age,
+                            userHeightCm  = p.heightCm,
+                            userWeightKg  = p.weightKg,
+                            userGender    = p.gender,
+                            userPhotoPath = p.photoPath,
+                            bmi           = bmi
                         )
                     }
                 }
@@ -262,12 +273,30 @@ class FitnessViewModel(private val repo: FitnessRepository) : ViewModel() {
                     age       = age,
                     heightCm  = heightCm,
                     weightKg  = weightKg,
-                    gender    = gender
+                    gender    = gender,
+                    photoPath = _state.value.userPhotoPath
                 )
             )
             if (weightKg > 0) {
                 repo.logWeight(weightKg)
             }
+        }
+    }
+
+    /** Updates just the photo, preserving the rest of the profile fields already in state. */
+    fun updatePhoto(photoPath: String?) {
+        viewModelScope.launch {
+            val s = _state.value
+            repo.saveProfile(
+                UserProfile(
+                    name      = s.userName,
+                    age       = s.userAge,
+                    heightCm  = s.userHeightCm,
+                    weightKg  = s.userWeightKg,
+                    gender    = s.userGender,
+                    photoPath = photoPath
+                )
+            )
         }
     }
 
@@ -285,6 +314,17 @@ class FitnessViewModel(private val repo: FitnessRepository) : ViewModel() {
         viewModelScope.launch { repo.setReminderEnabled(id, enabled) }
     }
 
+    // Called once from Home after the location permission is resolved (granted
+    // or not — fetchCurrentWeather() itself returns null gracefully if denied).
+    fun loadWeather() {
+        if (_state.value.weatherLoading) return
+        viewModelScope.launch {
+            _state.update { it.copy(weatherLoading = true) }
+            val result = weatherRepo.fetchCurrentWeather()
+            _state.update { it.copy(weather = result, weatherLoading = false) }
+        }
+    }
+
     /** One-shot load of a past date range, for screens browsing history (weekly/monthly views). */
     suspend fun getStepsInRange(fromDate: String, toDate: String) = repo.getStepsInRange(fromDate, toDate)
     suspend fun getWaterInRange(fromDate: String, toDate: String) = repo.getWaterInRange(fromDate, toDate)
@@ -292,12 +332,13 @@ class FitnessViewModel(private val repo: FitnessRepository) : ViewModel() {
 }
 
 class FitnessViewModelFactory(
-    private val repo: FitnessRepository
+    private val repo: FitnessRepository,
+    private val weatherRepo: WeatherRepository
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(FitnessViewModel::class.java))
-            return FitnessViewModel(repo) as T
+            return FitnessViewModel(repo, weatherRepo) as T
         throw IllegalArgumentException("Unknown ViewModel")
     }
 }

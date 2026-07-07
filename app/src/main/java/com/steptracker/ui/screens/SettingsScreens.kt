@@ -128,9 +128,9 @@ fun SettingsScreen(viewModel: FitnessViewModel, navController: NavController) {
         SettingSection("About") {
             SettingRow(Icons.Filled.Public,  "App name",     "Orbitra", tint = AppColors.Cyan) {}
             SDivider()
-            SettingRow(Icons.Filled.Storage, "Data storage", "On-device (SQLite)", tint = AppColors.Green) {}
+            SettingRow(Icons.Filled.Storage, "Data storage", "Fitness data on-device", tint = AppColors.Green) {}
             SDivider()
-            SettingRow(Icons.Filled.Lock,    "Privacy",      "No data leaves device", tint = AppColors.Green) {}
+            SettingRow(Icons.Filled.Lock,    "Privacy",      "Weather uses location + internet", tint = AppColors.Amber) {}
             SDivider()
             SettingRow(Icons.Filled.PhoneAndroid, "Version", "1.0.0", tint = AppColors.TextMuted) {}
         }

@@ -13,7 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
 import com.steptracker.ui.components.ChartEmptyState
-import com.steptracker.ui.components.GradientBarChart
+import com.steptracker.ui.components.SelectableChart
 import com.steptracker.ui.theme.AppColors
 import com.steptracker.viewmodel.FitnessViewModel
 import java.time.LocalDate
@@ -71,6 +71,14 @@ fun WeeklyScreen(viewModel: FitnessViewModel) {
     val totalWater  = water.sum()
     val daysElapsed = if (weekOffset == 0) todayIdx + 1 else 7
     val avgSteps    = if (daysElapsed > 0) totalSteps / daysElapsed else 0
+
+    // Word-cloud data for the same two datasets — category words, not raw numbers.
+    val stepsWords = (0..6).mapNotNull { i ->
+        if (steps[i] > 0) (if (steps[i] >= state.stepGoal) "Goal met" else "Below goal") else null
+    }.groupingBy { it }.eachCount().toList()
+    val waterWords = (0..6).mapNotNull { i ->
+        if (water[i] > 0f) (if (water[i] * 1000 >= state.waterGoalMl) "Hydrated" else "Under goal") else null
+    }.groupingBy { it }.eachCount().toList()
 
     Column(
         Modifier
@@ -154,11 +162,12 @@ fun WeeklyScreen(viewModel: FitnessViewModel) {
             if (totalSteps == 0) {
                 ChartEmptyState("No step data for this week")
             } else {
-                GradientBarChart(
+                SelectableChart(
                     labels         = days,
                     values         = steps.map { it.toFloat() },
                     maxValue       = maxOf(state.stepGoal.toFloat(), steps.max().toFloat()),
                     color          = AppColors.Blue,
+                    wordCloudWords = stepsWords,
                     highlightIndex = todayIdx,
                     valueLabel     = { v -> if (v >= 1000) "${"%.0f".format(v / 1000)}k" else "%.0f".format(v) }
                 )
@@ -172,11 +181,12 @@ fun WeeklyScreen(viewModel: FitnessViewModel) {
             if (totalWater == 0f) {
                 ChartEmptyState("No water data for this week")
             } else {
-                GradientBarChart(
+                SelectableChart(
                     labels         = days,
                     values         = water,
                     maxValue       = maxOf(state.waterGoalMl / 1000f, water.max()),
                     color          = AppColors.Green,
+                    wordCloudWords = waterWords,
                     highlightIndex = todayIdx,
                     valueLabel     = { v -> "%.1f".format(v) }
                 )

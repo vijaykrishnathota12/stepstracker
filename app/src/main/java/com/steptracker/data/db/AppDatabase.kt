@@ -15,7 +15,7 @@ import com.steptracker.data.model.*
         WeightEntry::class,
         ReminderConfig::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -71,6 +71,12 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE user_profile ADD COLUMN photoPath TEXT")
+            }
+        }
+
         // Brand-new installs never run the migration above — Room creates the
         // v4 schema directly from the entity definitions — so seed here too,
         // otherwise a fresh install would ship with zero reminders at all.
@@ -88,7 +94,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "steptracker.db"
                 )
-                    .addMigrations(MIGRATION_3_4)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
                     .addCallback(SEED_CALLBACK)
                     // Room tries addMigrations() first and only reaches this
                     // if a device is on some version we have no explicit path

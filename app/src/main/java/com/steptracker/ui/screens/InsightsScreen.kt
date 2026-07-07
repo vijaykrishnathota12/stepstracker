@@ -22,7 +22,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
-import com.steptracker.ui.components.GradientBarChart
+import com.steptracker.ui.components.SelectableChart
 import com.steptracker.ui.theme.AppColors
 import com.steptracker.viewmodel.FitnessViewModel
 import com.steptracker.viewmodel.FitnessUiState
@@ -204,11 +204,15 @@ private fun OverviewContent(state: FitnessUiState, monthOffset: Int) {
             InsightCard("Steps, last 7 days") {
                 val days  = listOf("M","T","W","T","F","S","S")
                 val today = java.time.LocalDate.now().dayOfWeek.value - 1
-                GradientBarChart(
+                val words = state.weeklySteps
+                    .mapNotNull { v -> if (v > 0) (if (v >= state.stepGoal) "Goal met" else "Below goal") else null }
+                    .groupingBy { it }.eachCount().toList()
+                SelectableChart(
                     labels         = days,
                     values         = state.weeklySteps.map { it.toFloat() },
                     maxValue       = maxOf(state.stepGoal.toFloat(), state.weeklySteps.maxOrNull()?.toFloat() ?: 0f),
                     color          = AppColors.Blue,
+                    wordCloudWords = words,
                     highlightIndex = today,
                     height         = 80.dp
                 )

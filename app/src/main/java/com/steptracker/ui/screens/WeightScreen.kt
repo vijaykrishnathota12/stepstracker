@@ -15,9 +15,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
 import com.steptracker.data.model.WeightEntry
+import com.steptracker.ui.components.BmiGradientScale
 import com.steptracker.ui.components.ChartEmptyState
 import com.steptracker.ui.components.GradientAreaChart
 import com.steptracker.ui.components.PrimaryButton
+import com.steptracker.ui.components.SelectableChart
 import com.steptracker.ui.theme.AppColors
 import com.steptracker.viewmodel.FitnessViewModel
 import java.time.LocalDate
@@ -231,10 +233,12 @@ fun WeightScreen(viewModel: FitnessViewModel) {
                 .border(1.dp, AppColors.Border, RoundedCornerShape(20.dp))
                 .padding(18.dp)
         ) {
-            Text("BMI CATEGORIES", fontSize = 11.sp,
+            Text("BMI SCALE", fontSize = 11.sp,
                 color = AppColors.TextMuted, fontWeight = FontWeight.Medium,
                 letterSpacing = 0.4.sp)
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(14.dp))
+            BmiGradientScale(bmi)
+            Spacer(Modifier.height(16.dp))
 
             listOf(
                 Triple("< 18.5",     "Underweight", AppColors.Amber),
@@ -262,26 +266,44 @@ fun WeightScreen(viewModel: FitnessViewModel) {
                     )
                 }
             }
+        }
 
-            if (bmi > 0f) {
-                Spacer(Modifier.height(12.dp))
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(
-                            bmiColor.copy(alpha = 0.1f),
-                            RoundedCornerShape(12.dp)
-                        )
-                        .border(1.dp, bmiColor.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
-                        .padding(12.dp)
-                ) {
-                    Text(
-                        "Your BMI is %.1f — %s".format(bmi, bmiCategory),
-                        fontSize   = 13.sp,
-                        color      = bmiColor,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
+        // ── BMI history (selectable graph type) ───────────────────────────
+        if (state.userHeightCm > 0 && state.recentWeights.isNotEmpty()) {
+            Spacer(Modifier.height(14.dp))
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(AppColors.BgCard, RoundedCornerShape(20.dp))
+                    .border(1.dp, AppColors.Border, RoundedCornerShape(20.dp))
+                    .padding(18.dp)
+            ) {
+                Text("BMI HISTORY", fontSize = 11.sp,
+                    color = AppColors.TextMuted, fontWeight = FontWeight.Medium,
+                    letterSpacing = 0.4.sp)
+                Spacer(Modifier.height(14.dp))
+
+                val bmiEntries = state.recentWeights.take(10).sortedBy { it.dateKey }
+                val heightM    = state.userHeightCm / 100f
+                val bmiLabels  = bmiEntries.map { LocalDate.parse(it.dateKey).format(DateTimeFormatter.ofPattern("M/d")) }
+                val bmiValues  = bmiEntries.map { it.weightKg / (heightM * heightM) }
+                val bmiWords   = bmiValues.map { v ->
+                    when {
+                        v < 18.5f -> "Underweight"
+                        v < 25f   -> "Normal"
+                        v < 30f   -> "Overweight"
+                        else      -> "Obese"
+                    }
+                }.groupingBy { it }.eachCount().toList()
+
+                SelectableChart(
+                    labels         = bmiLabels,
+                    values         = bmiValues,
+                    maxValue       = 35f,
+                    color          = AppColors.Purple,
+                    wordCloudWords = bmiWords,
+                    valueLabel     = { v -> "%.1f".format(v) }
+                )
             }
         }
 

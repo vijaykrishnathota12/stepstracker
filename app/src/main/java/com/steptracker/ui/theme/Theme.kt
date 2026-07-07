@@ -6,6 +6,22 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
+// Northern-hemisphere calendar seasons — a simplifying assumption; the app
+// doesn't know the user's actual hemisphere/location for this purely
+// cosmetic touch.
+enum class Season(val emoji: String) {
+    WINTER("❄️"), SPRING("🌸"), SUMMER("☀️"), AUTUMN("🍁");
+
+    companion object {
+        fun current(): Season = when (java.time.LocalDate.now().monthValue) {
+            12, 1, 2 -> WINTER
+            3, 4, 5  -> SPRING
+            6, 7, 8  -> SUMMER
+            else     -> AUTUMN
+        }
+    }
+}
+
 // ── Color Tokens ──────────────────────────────────────────────────────────────
 object AppColors {
     // Shared accent colors — same in both modes
@@ -62,6 +78,29 @@ object AppColors {
         if (IsLight) listOf(Color(0xFFEFF6FF), Color(0xFFE0E9FF), Color(0xFFF8FAFF))
         else listOf(Color(0xFF2B3F7E), Color(0xFF17264C), BgDeep)
     )
+
+    // Seasonally-tinted variant of heroGradient() — same structure (bright
+    // top stop fading to BgDeep) so it stays legible and on-brand, just
+    // re-hued per season. Used only for Home's hero, so the app gets a
+    // seasonal touch without every screen's banner changing hue.
+    fun seasonalHeroGradient(): Brush {
+        val (top, mid) = if (IsLight) {
+            when (Season.current()) {
+                Season.WINTER -> Color(0xFFEAF4FE) to Color(0xFFDCEBFB)
+                Season.SPRING -> Color(0xFFF3FBF0) to Color(0xFFE3F5E7)
+                Season.SUMMER -> Color(0xFFE8F7FF) to Color(0xFFD3EEFF)
+                Season.AUTUMN -> Color(0xFFFFF1E6) to Color(0xFFFFE0C2)
+            }
+        } else {
+            when (Season.current()) {
+                Season.WINTER -> Color(0xFF223B5C) to Color(0xFF162A44)
+                Season.SPRING -> Color(0xFF1F4A3D) to Color(0xFF163329)
+                Season.SUMMER -> Color(0xFF2C5D82) to Color(0xFF1A3A54)
+                Season.AUTUMN -> Color(0xFF6B4423) to Color(0xFF432B16)
+            }
+        }
+        return Brush.verticalGradient(listOf(top, mid, BgDeep))
+    }
 
     // Soft radial glow dropped behind a focal element (the step ring, the
     // profile avatar) to fake depth without a real drop shadow.

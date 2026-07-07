@@ -1,5 +1,11 @@
 package com.steptracker.ui.screens
 
+import android.content.Context
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -9,6 +15,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Female
 import androidx.compose.material.icons.filled.Height
 import androidx.compose.material.icons.filled.LocalFireDepartment
@@ -22,14 +30,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.*
+import com.steptracker.ui.components.BmiGradientScale
 import com.steptracker.ui.components.MetricTile
 import com.steptracker.ui.components.PrimaryButton
 import com.steptracker.ui.theme.AppColors
 import com.steptracker.viewmodel.FitnessViewModel
+import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -70,6 +84,23 @@ fun ProfileScreen(viewModel: FitnessViewModel) {
         LocalDate.parse(it).format(DateTimeFormatter.ofPattern("MMM yyyy"))
     } ?: "New"
 
+    val context = LocalContext.current
+    val pickPhoto = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            copyImageToInternalStorage(context, uri)?.let { path -> viewModel.updatePhoto(path) }
+        }
+    }
+    val photoBitmap: ImageBitmap? = remember(state.userPhotoPath) {
+        state.userPhotoPath?.let { path ->
+            runCatching {
+                val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
+                BitmapFactory.decodeFile(path, opts)?.asImageBitmap()
+            }.getOrNull()
+        }
+    }
+
     Column(
         Modifier
             .fillMaxSize()
@@ -93,24 +124,56 @@ fun ProfileScreen(viewModel: FitnessViewModel) {
                 .padding(horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(
-                Modifier
-                    .size(96.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFF1E3A5F))
-                    .border(
-                        3.dp,
-                        Brush.sweepGradient(listOf(AppColors.Blue, AppColors.Purple, AppColors.Cyan, AppColors.Blue)),
-                        CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    if (name.isNotEmpty()) name.first().uppercase() else "?",
-                    fontSize   = 38.sp,
-                    fontWeight = FontWeight.Bold,
-                    color      = AppColors.Blue
-                )
+            Box(contentAlignment = Alignment.BottomEnd) {
+                Box(
+                    Modifier
+                        .size(96.dp)
+                        .clip(CircleShape)
+                        .background(AppColors.BgInset)
+                        .border(
+                            3.dp,
+                            Brush.sweepGradient(listOf(AppColors.Blue, AppColors.Purple, AppColors.Cyan, AppColors.Blue)),
+                            CircleShape
+                        )
+                        .clickable { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (photoBitmap != null) {
+                        Image(
+                            bitmap = photoBitmap,
+                            contentDescription = "Profile photo",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize().clip(CircleShape)
+                        )
+                    } else {
+                        Text(
+                            if (name.isNotEmpty()) name.first().uppercase() else "?",
+                            fontSize   = 38.sp,
+                            fontWeight = FontWeight.Bold,
+                            color      = AppColors.Blue
+                        )
+                    }
+                }
+                // Small badge indicating the avatar is tappable to change/remove the photo.
+                Box(
+                    Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(AppColors.Blue)
+                        .border(2.dp, AppColors.BgCard, CircleShape)
+                        .clickable {
+                            if (photoBitmap != null) viewModel.updatePhoto(null)
+                            else pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        if (photoBitmap != null) Icons.Filled.Close else Icons.Filled.CameraAlt,
+                        contentDescription = if (photoBitmap != null) "Remove photo" else "Add photo",
+                        tint = Color.White,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
             }
             Spacer(Modifier.height(14.dp))
             Text(
@@ -177,34 +240,8 @@ fun ProfileScreen(viewModel: FitnessViewModel) {
             ) {
                 Text("BMI SCALE", fontSize = 11.sp, color = AppColors.TextMuted,
                     fontWeight = FontWeight.Medium, letterSpacing = 0.4.sp)
-                Spacer(Modifier.height(12.dp))
-                Row(Modifier.fillMaxWidth()) {
-                    BmiScaleBar("< 18.5", "Under-\nweight", AppColors.Amber,   Modifier.weight(1f))
-                    BmiScaleBar("18.5-25","Normal",         AppColors.Green,   Modifier.weight(1f))
-                    BmiScaleBar("25-30",  "Over-\nweight",  AppColors.Amber,   Modifier.weight(1f))
-                    BmiScaleBar("> 30",   "Obese",          AppColors.Red,     Modifier.weight(1f))
-                }
-                Spacer(Modifier.height(10.dp))
-                // Indicator
-                val pct = ((bmi - 10f) / 30f).coerceIn(0f, 1f)
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .background(AppColors.BgInset, RoundedCornerShape(6.dp))
-                ) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth(pct)
-                            .height(6.dp)
-                            .background(bmiColor, RoundedCornerShape(6.dp))
-                    )
-                }
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "Your BMI: %.1f — %s".format(bmi, bmiCategory),
-                    fontSize = 12.sp, color = bmiColor, fontWeight = FontWeight.Medium
-                )
+                Spacer(Modifier.height(14.dp))
+                BmiGradientScale(bmi)
             }
             Spacer(Modifier.height(16.dp))
         }
@@ -286,6 +323,18 @@ fun ProfileScreen(viewModel: FitnessViewModel) {
     }
 }
 
+// Copies the picked image into the app's private storage under a fixed
+// filename — the picker's URI grant isn't guaranteed to survive a reboot,
+// and this also means there's never more than one orphaned photo file to
+// worry about cleaning up.
+private fun copyImageToInternalStorage(context: Context, uri: Uri): String? = runCatching {
+    val file = File(context.filesDir, "profile_photo.jpg")
+    context.contentResolver.openInputStream(uri)?.use { input ->
+        file.outputStream().use { output -> input.copyTo(output) }
+    } ?: return null
+    file.absolutePath
+}.getOrNull()
+
 @Composable
 private fun ProfileField(
     icon: ImageVector,
@@ -319,17 +368,3 @@ private fun ProfileField(
     )
 }
 
-@Composable
-private fun BmiScaleBar(range: String, label: String, color: Color, modifier: Modifier) {
-    Column(modifier.padding(horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(8.dp)
-                .background(color.copy(alpha = 0.3f), RoundedCornerShape(4.dp))
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(range, fontSize = 8.sp, color = color, fontWeight = FontWeight.Medium)
-        Text(label, fontSize = 8.sp, color = AppColors.TextMuted)
-    }
-}

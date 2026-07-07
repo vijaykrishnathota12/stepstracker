@@ -1,5 +1,9 @@
 package com.steptracker.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -26,16 +30,21 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
+import androidx.core.content.ContextCompat
+import com.steptracker.data.repository.WeatherInfo
 import com.steptracker.ui.components.AchievementBadge
 import com.steptracker.ui.components.MetricTile
 import com.steptracker.ui.components.OrbitraLogo
 import com.steptracker.ui.theme.AppColors
+import com.steptracker.ui.theme.Season
 import com.steptracker.viewmodel.FitnessViewModel
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 
 @Composable
 fun HomeScreen(viewModel: FitnessViewModel) {
@@ -50,6 +59,21 @@ fun HomeScreen(viewModel: FitnessViewModel) {
     val firstName = if (state.userName.isNotEmpty())
         state.userName.split(" ").first() else ""
 
+    // Weather is the app's one online feature — ask for coarse location once
+    // per Home visit if not already granted, then fetch. A denial just means
+    // no weather card shows; nothing else about the app depends on this.
+    val context = LocalContext.current
+    val requestLocationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> if (granted) viewModel.loadWeather() }
+    LaunchedEffect(Unit) {
+        val granted = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) viewModel.loadWeather()
+        else requestLocationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+    }
+
     Column(
         Modifier
             .fillMaxSize()
@@ -60,7 +84,7 @@ fun HomeScreen(viewModel: FitnessViewModel) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .background(AppColors.heroGradient())
+                .background(AppColors.seasonalHeroGradient())
                 .padding(horizontal = 20.dp, vertical = 24.dp)
         ) {
             Column {
@@ -92,7 +116,7 @@ fun HomeScreen(viewModel: FitnessViewModel) {
                                 color      = AppColors.TextPrimary
                             )
                         }
-                        Text(dateStr, fontSize = 13.sp, color = AppColors.TextMuted)
+                        Text("$dateStr  ${Season.current().emoji}", fontSize = 13.sp, color = AppColors.TextMuted)
                     }
                     OrbitraLogo(size = 52.dp)
                 }
@@ -125,6 +149,12 @@ fun HomeScreen(viewModel: FitnessViewModel) {
         }
 
         Spacer(Modifier.height(16.dp))
+
+        val weather = state.weather
+        if (weather != null) {
+            WeatherCard(weather, Modifier.padding(horizontal = 16.dp))
+            Spacer(Modifier.height(16.dp))
+        }
 
         if (!state.hasStepSensor) {
             SensorUnavailableBanner(Modifier.padding(horizontal = 16.dp))
@@ -295,6 +325,27 @@ private fun BigStepRing(steps: Int, goal: Int) {
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun WeatherCard(weather: WeatherInfo, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(AppColors.BgCardElevated, RoundedCornerShape(16.dp))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(weather.emoji, fontSize = 24.sp)
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                "${weather.temperatureC.roundToInt()}°C · ${weather.condition}",
+                fontSize = 14.sp, fontWeight = FontWeight.Medium, color = AppColors.TextPrimary
+            )
+            Text(weather.placeName, fontSize = 11.sp, color = AppColors.TextMuted)
         }
     }
 }

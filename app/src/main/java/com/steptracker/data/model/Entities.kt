@@ -37,7 +37,8 @@ data class UserProfile(
     val age: Int = 0,
     val heightCm: Float = 0f,
     val weightKg: Float = 0f,
-    val gender: String = "Not specified"
+    val gender: String = "Not specified",
+    val photoPath: String? = null
 )
 
 // ── NEW: Weight Entry (one per day) ───────────────────────────────────────────
