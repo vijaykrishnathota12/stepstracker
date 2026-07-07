@@ -10,8 +10,9 @@ import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.MonitorWeight
+import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Scale
 import androidx.compose.material.icons.filled.SensorsOff
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.WaterDrop
@@ -98,12 +99,12 @@ fun HomeScreen(viewModel: FitnessViewModel) {
 
                 Spacer(Modifier.height(20.dp))
 
-                // ── Big Step Ring (with soft ambient glow behind it) ───────
+                // ── Big Step Ring (with a halo, not a filled glow disc) ────
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Box(
                         Modifier
-                            .size(280.dp)
-                            .background(AppColors.glow(ringColorFor(state.todaySteps, state.stepGoal)), CircleShape)
+                            .size(252.dp)
+                            .background(AppColors.ringGlow(AppColors.Blue), CircleShape)
                     )
                     BigStepRing(steps = state.todaySteps, goal = state.stepGoal)
                 }
@@ -158,7 +159,7 @@ fun HomeScreen(viewModel: FitnessViewModel) {
                 modifier = Modifier.weight(1f)
             )
             HealthCard(
-                icon     = Icons.Filled.MonitorWeight,
+                icon     = Icons.Filled.Scale,
                 title    = "BMI",
                 value    = if (state.bmi > 0) "%.1f".format(state.bmi) else "Not set",
                 gradient = when {
@@ -199,20 +200,10 @@ fun HomeScreen(viewModel: FitnessViewModel) {
             AchievementBadge(Icons.Filled.LocalFireDepartment, "10K steps", state.todaySteps >= 10_000)
             AchievementBadge(Icons.Filled.WaterDrop, "Hydrated", state.waterMl >= state.waterGoalMl)
             AchievementBadge(Icons.Filled.EmojiEvents, "Week streak", state.currentStreak >= 7)
-            AchievementBadge(Icons.Filled.MonitorWeight, "100K club", state.totalStepsAllTime >= 100_000)
+            AchievementBadge(Icons.Filled.MilitaryTech, "100K club", state.totalStepsAllTime >= 100_000)
         }
 
         Spacer(Modifier.height(80.dp))
-    }
-}
-
-private fun ringColorFor(steps: Int, goal: Int): Color {
-    val progress = if (goal > 0) steps.toFloat() / goal else 0f
-    return when {
-        progress >= 1f  -> AppColors.Green
-        progress > 0.6f -> AppColors.Blue
-        progress > 0.3f -> AppColors.Cyan
-        else            -> AppColors.Orange
     }
 }
 

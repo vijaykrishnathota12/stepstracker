@@ -10,8 +10,8 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MonitorWeight
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Scale
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Public
@@ -59,7 +59,7 @@ fun SettingsScreen(viewModel: FitnessViewModel, navController: NavController) {
 
         SettingSection("Health tracking") {
             SettingRow(
-                Icons.Filled.MonitorWeight, "Weight & BMI",
+                Icons.Filled.Scale, "Weight & BMI",
                 if (state.userWeightKg > 0) "%.1f kg".format(state.userWeightKg) else "Not set",
                 tint = AppColors.Purple
             ) { navController.navigate("weight") }
@@ -217,7 +217,9 @@ fun ReminderSettingsScreen(viewModel: FitnessViewModel) {
                         checked         = r.enabled,
                         onCheckedChange = { viewModel.setReminderEnabled(r.id, it) },
                         colors          = SwitchDefaults.colors(
+                            checkedThumbColor   = Color.White,
                             checkedTrackColor   = AppColors.Blue,
+                            uncheckedThumbColor = Color.White,
                             uncheckedTrackColor = AppColors.BgInset
                         )
                     )
@@ -358,10 +360,10 @@ fun SettingRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier.size(34.dp).background(tint.copy(alpha = 0.16f), CircleShape),
+            Modifier.size(34.dp).background(tint, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
         }
         Spacer(Modifier.width(12.dp))
         Text(label, fontSize = 14.sp,

@@ -6,14 +6,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Female
 import androidx.compose.material.icons.filled.Height
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Male
-import androidx.compose.material.icons.filled.MonitorWeight
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Scale
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -158,7 +159,7 @@ fun ProfileScreen(viewModel: FitnessViewModel) {
                 AppColors.Amber, Modifier.weight(1f)
             )
             MetricTile(
-                Icons.Filled.MonitorWeight, "%,d".format(state.totalStepsAllTime), "lifetime steps",
+                Icons.AutoMirrored.Filled.DirectionsWalk, "%,d".format(state.totalStepsAllTime), "lifetime steps",
                 AppColors.Purple, Modifier.weight(1f)
             )
         }
@@ -258,7 +259,7 @@ fun ProfileScreen(viewModel: FitnessViewModel) {
                     height = it; saved = false
                 }
                 Spacer(Modifier.height(14.dp))
-                ProfileField(Icons.Filled.MonitorWeight, "Weight (kg)", weight, "e.g. 70.5", KeyboardType.Decimal) {
+                ProfileField(Icons.Filled.Scale, "Weight (kg)", weight, "e.g. 70.5", KeyboardType.Decimal) {
                     weight = it; saved = false
                 }
             }

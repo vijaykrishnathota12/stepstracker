@@ -203,25 +203,41 @@ fun BottomNav(
     ) {
         items.forEach { (route, label, icon) ->
             val active = current == route
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(
-                        if (active) Brush.horizontalGradient(listOf(AppColors.Blue.copy(alpha = 0.20f), AppColors.Purple.copy(alpha = 0.20f)))
-                        else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
-                    )
-                    .clickable { onNav(route) }
-                    .padding(horizontal = if (active) 14.dp else 12.dp, vertical = 10.dp)
+            // Fixed-width slot per tab (not sized-to-content) — otherwise the
+            // active tab expanding to fit its label reflows every other tab's
+            // position via SpaceAround, which makes one-handed repeat tapping
+            // (e.g. Home -> Weekly -> Home) land on the wrong tab.
+            Box(
+                Modifier.weight(1f),
+                contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    icon, contentDescription = if (active) null else label,
-                    tint = if (active) AppColors.Blue else AppColors.TextMuted,
-                    modifier = Modifier.size(20.dp)
-                )
-                if (active) {
-                    Text(label, fontSize = 12.sp, color = AppColors.Blue, fontWeight = FontWeight.Medium)
+                // Stacked (icon above label), not side-by-side — a fixed ~78dp
+                // slot is too narrow to fit "Insights"/"Settings" next to an
+                // icon on one line, which was wrapping into two lines.
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(
+                            if (active) Brush.verticalGradient(listOf(AppColors.Blue.copy(alpha = 0.20f), AppColors.Purple.copy(alpha = 0.20f)))
+                            else Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
+                        )
+                        .clickable { onNav(route) }
+                        .padding(vertical = 8.dp)
+                ) {
+                    Icon(
+                        icon, contentDescription = if (active) null else label,
+                        tint = if (active) AppColors.Blue else AppColors.TextMuted,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    if (active) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            label, fontSize = 10.sp, color = AppColors.Blue,
+                            fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false
+                        )
+                    }
                 }
             }
         }

@@ -178,7 +178,10 @@ private fun OverviewContent(state: FitnessUiState, monthOffset: Int) {
     }
 
     // ── Weekly summary ────────────────────────────────────────────────────
-    Text("THIS WEEK", fontSize = 11.sp, color = AppColors.TextMuted,
+    // Deliberately labeled "last 7 days" rather than "this week" — this uses
+    // a rolling window ending today, not the Mon-Sun calendar week the
+    // Weekly tab shows, and the two totals can legitimately differ.
+    Text("LAST 7 DAYS", fontSize = 11.sp, color = AppColors.TextMuted,
         fontWeight = FontWeight.Medium, letterSpacing = 0.4.sp,
         modifier = Modifier.padding(bottom = 8.dp))
 
@@ -195,7 +198,7 @@ private fun OverviewContent(state: FitnessUiState, monthOffset: Int) {
 
     // Weekly step bar chart
     if (weeklyTotal > 0) {
-        InsightCard("Steps this week") {
+        InsightCard("Steps, last 7 days") {
             val days  = listOf("M","T","W","T","F","S","S")
             val today = java.time.LocalDate.now().dayOfWeek.value - 1
             GradientBarChart(

@@ -14,7 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -28,13 +30,16 @@ fun AchievementBadge(icon: ImageVector, label: String, earned: Boolean, modifier
         modifier
             .width(78.dp)
             .background(
-                if (earned) Brush.verticalGradient(listOf(AppColors.Amber.copy(alpha = 0.28f), AppColors.Orange.copy(alpha = 0.08f)))
+                // Solid, fully-opaque gradient when earned — a low-alpha wash
+                // of a warm color over a near-black card just reads as muddy
+                // brown instead of a celebratory badge.
+                if (earned) Brush.verticalGradient(listOf(AppColors.Amber, AppColors.Orange))
                 else Brush.verticalGradient(listOf(AppColors.BgInset, AppColors.BgInset)),
                 RoundedCornerShape(16.dp)
             )
             .border(
                 1.dp,
-                if (earned) AppColors.Amber.copy(alpha = 0.5f) else AppColors.Border,
+                if (earned) Color.Transparent else AppColors.Border,
                 RoundedCornerShape(16.dp)
             )
             .padding(vertical = 12.dp, horizontal = 6.dp),
@@ -42,13 +47,14 @@ fun AchievementBadge(icon: ImageVector, label: String, earned: Boolean, modifier
     ) {
         Icon(
             icon, contentDescription = null,
-            tint = if (earned) AppColors.Amber else AppColors.TextMuted,
+            tint = if (earned) Color.White else AppColors.TextMuted,
             modifier = Modifier.size(22.dp)
         )
         Spacer(Modifier.height(6.dp))
         Text(
             label, fontSize = 9.sp,
-            color = if (earned) AppColors.TextPrimary else AppColors.TextMuted,
+            color = if (earned) Color.White else AppColors.TextMuted,
+            fontWeight = if (earned) FontWeight.SemiBold else FontWeight.Normal,
             textAlign = TextAlign.Center, lineHeight = 11.sp
         )
     }

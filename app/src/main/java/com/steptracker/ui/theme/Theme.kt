@@ -56,9 +56,11 @@ object AppColors {
 
     // Rich multi-stop hero background — used behind the Home header and the
     // Profile banner instead of every screen inventing its own inline gradient.
+    // The dark top stop needs to be genuinely brighter than BgDeep, not just a
+    // slightly-different near-black, or the "banner" is invisible against the page.
     fun heroGradient(): Brush = Brush.verticalGradient(
         if (IsLight) listOf(Color(0xFFEFF6FF), Color(0xFFE0E9FF), Color(0xFFF8FAFF))
-        else listOf(Color(0xFF16224A), Color(0xFF101B36), BgDeep)
+        else listOf(Color(0xFF2B3F7E), Color(0xFF17264C), BgDeep)
     )
 
     // Soft radial glow dropped behind a focal element (the step ring, the
@@ -66,6 +68,20 @@ object AppColors {
     fun glow(color: Color): Brush = Brush.radialGradient(
         listOf(color.copy(alpha = 0.35f), color.copy(alpha = 0f))
     )
+
+    // A halo that's brightest near the edge of whatever it sits behind and
+    // fades out both inward and outward — unlike glow(), this doesn't fill in
+    // as a solid disc behind a ring shape, which read as a muddy blob rather
+    // than an ambient light.
+    fun ringGlow(color: Color): Brush = Brush.radialGradient(
+        colorStops = arrayOf(
+            0.0f  to color.copy(alpha = 0f),
+            0.62f to color.copy(alpha = 0f),
+            0.78f to color.copy(alpha = 0.32f),
+            1.0f  to color.copy(alpha = 0f)
+        )
+    )
+
 }
 
 // ── Theme State ───────────────────────────────────────────────────────────────

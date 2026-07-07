@@ -41,10 +41,10 @@ fun MetricTile(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
-            Modifier.size(34.dp).background(color.copy(alpha = 0.18f), CircleShape),
+            Modifier.size(34.dp).background(color, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(17.dp))
+            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(17.dp))
         }
         Spacer(Modifier.height(8.dp))
         Text(value, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AppColors.TextPrimary)
