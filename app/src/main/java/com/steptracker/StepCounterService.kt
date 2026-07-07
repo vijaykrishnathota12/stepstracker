@@ -13,11 +13,13 @@ import kotlinx.coroutines.launch
 class StepCounterService : Service(), SensorEventListener {
 
     private lateinit var sensorManager: SensorManager
+    private lateinit var repo: FitnessRepository
     private var stepSensor: Sensor? = null
     private val scope = MainScope()
 
     override fun onCreate() {
         super.onCreate()
+        repo = FitnessRepository(AppDatabase.getInstance(this), this)
         startForeground(NOTIF_ID, buildNotification(0))
         sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager
         stepSensor    = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
@@ -29,8 +31,6 @@ class StepCounterService : Service(), SensorEventListener {
     override fun onSensorChanged(event: SensorEvent?) {
         event?.let {
             val totalSteps = it.values[0].toInt()
-            val db         = AppDatabase.getInstance(this)
-            val repo       = FitnessRepository(db, this)
             scope.launch {
                 repo.addSteps(totalSteps)
                 // Update notification with current steps
@@ -69,7 +69,7 @@ class StepCounterService : Service(), SensorEventListener {
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Orbitra is tracking your steps")
             .setContentText("Today: ${"%,d".format(steps)} steps")
             .setContentIntent(pi)

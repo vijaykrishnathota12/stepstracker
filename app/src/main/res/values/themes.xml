@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.StepTracker" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.StepTracker" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- Matches AppColors.BgDeep so there's no white flash before the
+             animated Compose splash screen takes over. -->
+        <item name="android:windowBackground">#FF0A0F1E</item>
+    </style>
 </resources>

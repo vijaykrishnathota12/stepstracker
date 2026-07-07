@@ -17,6 +17,12 @@ interface StepDao {
 
     @Query("SELECT * FROM step_entries WHERE dateKey = :dateKey")
     suspend fun getStepEntryOnce(dateKey: String): StepEntry?
+
+    @Query("SELECT * FROM step_entries ORDER BY dateKey ASC")
+    fun getAllStepEntries(): Flow<List<StepEntry>>
+
+    @Query("SELECT * FROM step_entries WHERE dateKey BETWEEN :fromDate AND :toDate ORDER BY dateKey ASC")
+    suspend fun getStepEntriesInRange(fromDate: String, toDate: String): List<StepEntry>
 }
 
 @Dao
@@ -32,6 +38,18 @@ interface WaterDao {
 
     @Query("SELECT * FROM water_entries WHERE dateKey = :dateKey ORDER BY timestamp ASC")
     fun getWaterEntriesForDay(dateKey: String): Flow<List<WaterEntry>>
+
+    @Query("""
+        SELECT dateKey, SUM(amountMl) as total FROM water_entries
+        WHERE dateKey >= :fromDate GROUP BY dateKey ORDER BY dateKey ASC
+    """)
+    fun getDailyWaterFrom(fromDate: String): Flow<List<DailyTotal>>
+
+    @Query("""
+        SELECT dateKey, SUM(amountMl) as total FROM water_entries
+        WHERE dateKey BETWEEN :fromDate AND :toDate GROUP BY dateKey ORDER BY dateKey ASC
+    """)
+    suspend fun getDailyWaterInRange(fromDate: String, toDate: String): List<DailyTotal>
 }
 
 @Dao
@@ -67,4 +85,20 @@ interface WeightDao {
 
     @Query("SELECT * FROM weight_entries WHERE dateKey = :dateKey")
     fun getWeightForDay(dateKey: String): Flow<WeightEntry?>
+
+    @Query("SELECT * FROM weight_entries WHERE dateKey BETWEEN :fromDate AND :toDate ORDER BY dateKey ASC")
+    suspend fun getWeightsInRange(fromDate: String, toDate: String): List<WeightEntry>
+}
+
+// ── Reminder DAO ───────────────────────────────────────────────────────────────
+@Dao
+interface ReminderDao {
+    @Update
+    suspend fun update(reminder: ReminderConfig)
+
+    @Query("SELECT * FROM reminder_settings ORDER BY id ASC")
+    fun getAll(): Flow<List<ReminderConfig>>
+
+    @Query("SELECT * FROM reminder_settings ORDER BY id ASC")
+    suspend fun getAllOnce(): List<ReminderConfig>
 }

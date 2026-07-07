@@ -42,35 +42,33 @@ fun WeeklyScreen(viewModel: FitnessViewModel) {
         (today.dayOfWeek.value - 1).coerceIn(0, 6)
     else -1
 
-    // Use real data from viewModel for current week, zeros for past weeks
-    // In a full implementation this would query by week — for now shows real today data
-    val steps = if (weekOffset == 0) {
-        List(7) { i ->
-            when {
-                i == todayIdx -> state.todaySteps
-                i < todayIdx  -> state.weeklySteps.getOrElse(i) { 0 }
-                else          -> 0
-            }
-        }
-    } else {
-        List(7) { 0 }
+    // Any week's real history lives in the DB — load it per navigation. Today's
+    // cell (when the current week is showing) stays wired to the live ViewModel
+    // state instead, so it keeps updating as new steps/water come in.
+    var stepsByDate by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    var waterByDate by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+
+    LaunchedEffect(weekOffset) {
+        stepsByDate = viewModel.getStepsInRange(weekStart.toString(), weekEnd.toString())
+            .associate { it.dateKey to it.steps }
+        waterByDate = viewModel.getWaterInRange(weekStart.toString(), weekEnd.toString())
+            .associate { it.dateKey to it.total }
     }
 
-    val water = if (weekOffset == 0) {
-        List(7) { i ->
-            when {
-                i == todayIdx -> state.waterMl / 1000f
-                i < todayIdx  -> state.weeklyWaterMl.getOrElse(i) { 0 } / 1000f
-                else          -> 0f
-            }
-        }
-    } else {
-        List(7) { 0f }
+    val steps = List(7) { i ->
+        if (i == todayIdx) state.todaySteps
+        else stepsByDate[weekStart.plusDays(i.toLong()).toString()] ?: 0
+    }
+    val water = List(7) { i ->
+        val ml = if (i == todayIdx) state.waterMl
+            else waterByDate[weekStart.plusDays(i.toLong()).toString()] ?: 0
+        ml / 1000f
     }
 
-    val totalSteps = steps.sum()
-    val totalWater = water.sum()
-    val avgSteps   = if (todayIdx >= 0 && todayIdx > 0) totalSteps / (todayIdx + 1) else totalSteps
+    val totalSteps  = steps.sum()
+    val totalWater  = water.sum()
+    val daysElapsed = if (weekOffset == 0) todayIdx + 1 else 7
+    val avgSteps    = if (daysElapsed > 0) totalSteps / daysElapsed else 0
 
     Column(
         Modifier
@@ -203,7 +201,7 @@ fun WeeklyScreen(viewModel: FitnessViewModel) {
                     Spacer(Modifier.weight(1f))
 
                     when {
-                        isToday && steps[i] > 0 -> {
+                        steps[i] > 0 -> {
                             Column(horizontalAlignment = Alignment.End) {
                                 Text("%,d steps".format(steps[i]),
                                     fontSize = 13.sp, color = AppColors.TextPrimary)

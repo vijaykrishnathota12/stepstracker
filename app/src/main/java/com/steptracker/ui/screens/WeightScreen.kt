@@ -34,10 +34,12 @@ fun WeightScreen(viewModel: FitnessViewModel) {
     val fmt        = DateTimeFormatter.ofPattern("MMM d")
     val weekLabel  = "${weekStart.format(fmt)} – ${weekEnd.format(fmt)}"
 
-    // Filter weights for selected week
-    val weekWeights = state.recentWeights.filter { entry ->
-        val date = LocalDate.parse(entry.dateKey)
-        !date.isBefore(weekStart) && !date.isAfter(weekEnd)
+    // Query the real range for the browsed week — the "recent weights" state
+    // only holds the latest 30 entries, which isn't enough once you page back
+    // further than that many logged days.
+    var weekWeights by remember { mutableStateOf<List<WeightEntry>>(emptyList()) }
+    LaunchedEffect(weekOffset) {
+        weekWeights = viewModel.getWeightsInRange(weekStart.toString(), weekEnd.toString())
     }
 
     val latestWeight = state.recentWeights.firstOrNull()?.weightKg ?: state.userWeightKg

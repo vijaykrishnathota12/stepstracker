@@ -3,12 +3,21 @@ package com.steptracker.ui.screens
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
@@ -105,7 +114,7 @@ fun InsightsScreen(viewModel: FitnessViewModel) {
         when (selectedTab) {
             0 -> OverviewContent(state, monthOffset)
             1 -> GoalsContent(state)
-            2 -> HeatmapContent(state, currentMonth)
+            2 -> HeatmapContent(viewModel, state, currentMonth)
         }
 
         Spacer(Modifier.height(80.dp))
@@ -227,13 +236,13 @@ private fun OverviewContent(state: FitnessUiState, monthOffset: Int) {
         modifier = Modifier.padding(bottom = 8.dp))
 
     listOf(
-        Triple("🚶", "Start small",
+        Triple(Icons.AutoMirrored.Filled.DirectionsWalk, "Start small",
             "Even 5,000 steps a day reduces risk of heart disease by 20%."),
-        Triple("💧", "Hydration tip",
+        Triple(Icons.Filled.WaterDrop, "Hydration tip",
             "Drink a glass of water first thing in the morning to kickstart metabolism."),
-        Triple("⏰", "Best time to walk",
+        Triple(Icons.Filled.Schedule, "Best time to walk",
             "Morning walks boost energy and mood for the entire day."),
-        Triple("🎯", "Goal setting",
+        Triple(Icons.Filled.Flag, "Goal setting",
             "Increase your step goal by 500 each week until you reach 10,000."),
     ).forEach { (icon, title, body) ->
         Row(
@@ -247,7 +256,7 @@ private fun OverviewContent(state: FitnessUiState, monthOffset: Int) {
                 Modifier.size(32.dp)
                     .background(Color(0xFF0C2A4A), RoundedCornerShape(10.dp)),
                 contentAlignment = Alignment.Center
-            ) { Text(icon, fontSize = 15.sp) }
+            ) { Icon(icon, contentDescription = null, tint = AppColors.Blue, modifier = Modifier.size(15.dp)) }
             Column {
                 Text(title, fontSize = 13.sp,
                     fontWeight = FontWeight.Medium, color = Color(0xFFC8D8F0))
@@ -315,18 +324,18 @@ private fun GoalsContent(state: FitnessUiState) {
     // Today's stats summary
     InsightCard("Today's stats") {
         val statRows = listOf(
-            Triple("👟", "Steps walked",   "%,d".format(state.todaySteps)),
-            Triple("💧", "Water logged",   "%,d ml".format(state.waterMl)),
-            Triple("🔥", "Calories burned","%,d kcal".format(state.calories)),
-            Triple("📍", "Distance",       "%.2f km".format(state.distanceKm)),
-            Triple("⏱",  "Active minutes", "${state.activeMinutes} min"),
+            Triple(Icons.AutoMirrored.Filled.DirectionsWalk,      "Steps walked",   "%,d".format(state.todaySteps)),
+            Triple(Icons.Filled.WaterDrop,           "Water logged",   "%,d ml".format(state.waterMl)),
+            Triple(Icons.Filled.LocalFireDepartment, "Calories burned","%,d kcal".format(state.calories)),
+            Triple(Icons.Filled.Place,               "Distance",       "%.2f km".format(state.distanceKm)),
+            Triple(Icons.Filled.Timer,               "Active minutes", "${state.activeMinutes} min"),
         )
         statRows.forEach { (icon, label, value) ->
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(icon, fontSize = 16.sp)
+                Icon(icon, contentDescription = null, tint = AppColors.TextSecondary, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(10.dp))
                 Text(label, fontSize = 13.sp,
                     color = AppColors.TextSecondary, modifier = Modifier.weight(1f))
@@ -339,13 +348,24 @@ private fun GoalsContent(state: FitnessUiState) {
 }
 
 @Composable
-private fun HeatmapContent(state: FitnessUiState, currentMonth: java.time.LocalDate) {
+private fun HeatmapContent(
+    viewModel: FitnessViewModel,
+    state: FitnessUiState,
+    currentMonth: java.time.LocalDate
+) {
     val today      = LocalDate.now()
     val firstDay   = currentMonth.withDayOfMonth(1)
     val daysInMonth = currentMonth.lengthOfMonth()
+    val lastDay    = currentMonth.withDayOfMonth(daysInMonth)
     val startOffset = firstDay.dayOfWeek.value - 1
 
-    // Build step data — real today, zeros for rest
+    var stepsByDate by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    LaunchedEffect(currentMonth) {
+        stepsByDate = viewModel.getStepsInRange(firstDay.toString(), lastDay.toString())
+            .associate { it.dateKey to it.steps }
+    }
+
+    // Build step data — real for today and every past day in this month, from the DB
     val stepData = buildList {
         repeat(startOffset) { add(0) }
         repeat(daysInMonth) { day ->
@@ -354,7 +374,7 @@ private fun HeatmapContent(state: FitnessUiState, currentMonth: java.time.LocalD
                 when {
                     date == today  -> state.todaySteps
                     date > today   -> -1  // future
-                    else           -> 0   // past — no data yet
+                    else           -> stepsByDate[date.toString()] ?: 0
                 }
             )
         }

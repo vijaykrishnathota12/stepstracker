@@ -4,6 +4,15 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.MonitorWeight
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.SensorsOff
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -14,6 +23,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
@@ -106,28 +116,28 @@ fun HomeScreen(viewModel: FitnessViewModel) {
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     QuickStat(
-                        icon  = "🔥",
+                        icon  = Icons.Filled.LocalFireDepartment,
                         value = "${state.calories}",
                         label = "kcal",
                         color = AppColors.Orange
                     )
                     StatVertDivider()
                     QuickStat(
-                        icon  = "📍",
+                        icon  = Icons.Filled.Place,
                         value = "%.2f".format(state.distanceKm),
                         label = "km",
                         color = AppColors.Cyan
                     )
                     StatVertDivider()
                     QuickStat(
-                        icon  = "⏱",
+                        icon  = Icons.Filled.Timer,
                         value = "${state.activeMinutes}",
                         label = "min",
                         color = AppColors.Purple
                     )
                     StatVertDivider()
                     QuickStat(
-                        icon  = "🔥",
+                        icon  = Icons.Filled.Whatshot,
                         value = "${state.currentStreak}",
                         label = "streak",
                         color = AppColors.Amber
@@ -137,6 +147,11 @@ fun HomeScreen(viewModel: FitnessViewModel) {
         }
 
         Spacer(Modifier.height(16.dp))
+
+        if (!state.hasStepSensor) {
+            SensorUnavailableBanner(Modifier.padding(horizontal = 16.dp))
+            Spacer(Modifier.height(16.dp))
+        }
 
         // ── Water card ────────────────────────────────────────────────────
         WaterCard(
@@ -156,14 +171,14 @@ fun HomeScreen(viewModel: FitnessViewModel) {
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             HealthCard(
-                icon     = "🏆",
+                icon     = Icons.Filled.EmojiEvents,
                 title    = "Best streak",
                 value    = "${state.bestStreak} days",
                 gradient = listOf(Color(0xFF7C3AED), Color(0xFF4F46E5)),
                 modifier = Modifier.weight(1f)
             )
             HealthCard(
-                icon     = "⚖️",
+                icon     = Icons.Filled.MonitorWeight,
                 title    = "BMI",
                 value    = if (state.bmi > 0) "%.1f".format(state.bmi)
                 else "Not set",
@@ -275,12 +290,31 @@ private fun BigStepRing(steps: Int, goal: Int) {
 }
 
 @Composable
-private fun QuickStat(icon: String, value: String, label: String, color: Color) {
+private fun QuickStat(icon: ImageVector, value: String, label: String, color: Color) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(icon, fontSize = 18.sp)
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
         Spacer(Modifier.height(4.dp))
         Text(value, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = color)
         Text(label, fontSize = 11.sp, color = AppColors.TextMuted)
+    }
+}
+
+@Composable
+private fun SensorUnavailableBanner(modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(AppColors.Amber.copy(alpha = 0.12f), RoundedCornerShape(16.dp))
+            .border(1.dp, AppColors.Amber.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Filled.SensorsOff, contentDescription = null, tint = AppColors.Amber, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(
+            "This device has no step sensor, so steps can't be counted automatically.",
+            fontSize = 12.sp, color = AppColors.TextSecondary, lineHeight = 16.sp
+        )
     }
 }
 
@@ -317,7 +351,7 @@ fun WaterCard(
                     Modifier.size(36.dp)
                         .background(AppColors.Cyan.copy(alpha = 0.15f), RoundedCornerShape(10.dp)),
                     contentAlignment = Alignment.Center
-                ) { Text("💧", fontSize = 18.sp) }
+                ) { Icon(Icons.Filled.WaterDrop, contentDescription = null, tint = AppColors.Cyan, modifier = Modifier.size(18.dp)) }
                 Column {
                     Text("Water intake", fontSize = 15.sp,
                         fontWeight = FontWeight.Bold, color = AppColors.TextPrimary)
@@ -397,7 +431,7 @@ private fun WaterActionBtn(label: String, onClick: () -> Unit, modifier: Modifie
 
 // ── Health card ───────────────────────────────────────────────────────────────
 @Composable
-private fun HealthCard(icon: String, title: String, value: String, gradient: List<Color>, modifier: Modifier) {
+private fun HealthCard(icon: ImageVector, title: String, value: String, gradient: List<Color>, modifier: Modifier) {
     Box(
         modifier
             .height(90.dp)
@@ -407,7 +441,7 @@ private fun HealthCard(icon: String, title: String, value: String, gradient: Lis
     ) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(icon, fontSize = 16.sp)
+                Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                 Text(title, fontSize = 11.sp, color = Color.White.copy(alpha = 0.8f))
             }
             Spacer(Modifier.height(8.dp))

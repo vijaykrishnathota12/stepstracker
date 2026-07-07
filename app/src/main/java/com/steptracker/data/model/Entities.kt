@@ -47,3 +47,20 @@ data class WeightEntry(
     val weightKg: Float,
     val timestamp: Long = System.currentTimeMillis()
 )
+
+// ── Reminder configuration (persisted, drives real AlarmManager scheduling) ───
+@Entity(tableName = "reminder_settings")
+data class ReminderConfig(
+    @PrimaryKey val id: Int,
+    val hour: Int,
+    val minute: Int,
+    val title: String,
+    val message: String,
+    val enabled: Boolean = true
+)
+
+// Aggregated per-day water total, used for weekly/range queries
+data class DailyTotal(
+    val dateKey: String,
+    val total: Int
+)

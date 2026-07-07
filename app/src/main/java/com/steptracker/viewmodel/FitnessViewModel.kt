@@ -5,6 +5,7 @@ import com.steptracker.data.model.*
 import com.steptracker.data.repository.FitnessRepository
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 data class FitnessUiState(
     val todaySteps    : Int     = 0,
@@ -16,8 +17,9 @@ data class FitnessUiState(
     val activeMinutes : Int     = 0,
     val currentStreak : Int     = 0,
     val bestStreak    : Int     = 0,
-    val weeklySteps   : List<Int> = emptyList(),
-    val weeklyWaterMl : List<Int> = emptyList(),
+    val weeklySteps   : List<Int> = List(7) { 0 },
+    val weeklyWaterMl : List<Int> = List(7) { 0 },
+    val hasStepSensor : Boolean = true,
     val isLoading     : Boolean = false,
     val isDarkTheme: Boolean = true,
 
@@ -31,12 +33,20 @@ data class FitnessUiState(
     // Weight
     val todayWeightKg : Float   = 0f,
     val recentWeights : List<WeightEntry> = emptyList(),
-    val bmi           : Float   = 0f
+    val bmi           : Float   = 0f,
+
+    // Reminders
+    val reminders     : List<ReminderConfig> = emptyList()
 )
 
 class FitnessViewModel(private val repo: FitnessRepository) : ViewModel() {
 
-    private val _state = MutableStateFlow(FitnessUiState())
+    private val _state = MutableStateFlow(
+        FitnessUiState(
+            isDarkTheme  = repo.isDarkTheme(),
+            hasStepSensor = repo.hasStepSensor()
+        )
+    )
     val uiState: StateFlow<FitnessUiState> = _state.asStateFlow()
 
     init {
@@ -45,11 +55,10 @@ class FitnessViewModel(private val repo: FitnessRepository) : ViewModel() {
         observeGoals()
         observeProfile()
         observeWeights()
-        viewModelScope.launch {
-            repo.getWeeklySteps().collect { entries ->
-                _state.update { it.copy(weeklySteps = entries.map { e -> e.steps }) }
-            }
-        }
+        observeReminders()
+        observeWeeklySteps()
+        observeWeeklyWater()
+        observeStreaks()
     }
 
     private fun observeTodaySteps() {
@@ -127,12 +136,84 @@ class FitnessViewModel(private val repo: FitnessRepository) : ViewModel() {
         }
     }
 
-    fun logWater(amountMl: Int) {
-        viewModelScope.launch { repo.logWater(amountMl) }
+    private fun observeReminders() {
+        viewModelScope.launch {
+            repo.getReminders().collect { list ->
+                _state.update { it.copy(reminders = list) }
+            }
+        }
     }
 
-    fun addSteps(steps: Int) {
-        viewModelScope.launch { repo.addSteps(steps) }
+    // Rows are only returned for dates that have data, so any day the app
+    // wasn't used is simply missing from the list — mapping by position
+    // instead of by date would silently shift every later day's bar left.
+    private fun observeWeeklySteps() {
+        viewModelScope.launch {
+            repo.getWeeklySteps().collect { entries ->
+                val byDate = entries.associate { it.dateKey to it.steps }
+                _state.update { it.copy(weeklySteps = alignToLastWeek(byDate)) }
+            }
+        }
+    }
+
+    private fun observeWeeklyWater() {
+        viewModelScope.launch {
+            repo.getWeeklyWaterTotals().collect { totals ->
+                val byDate = totals.associate { it.dateKey to it.total }
+                _state.update { it.copy(weeklyWaterMl = alignToLastWeek(byDate)) }
+            }
+        }
+    }
+
+    private fun alignToLastWeek(byDate: Map<String, Int>): List<Int> {
+        val today = LocalDate.now()
+        return (6 downTo 0).map { offset -> byDate[today.minusDays(offset.toLong()).toString()] ?: 0 }
+    }
+
+    private fun observeStreaks() {
+        viewModelScope.launch {
+            combine(repo.getAllStepEntries(), repo.getUserGoals()) { entries, goals ->
+                entries to (goals?.dailyStepGoal ?: 10_000)
+            }.collect { (entries, goal) ->
+                val goalDays = entries.filter { it.steps >= goal }
+                    .map { LocalDate.parse(it.dateKey) }
+                    .toSet()
+                _state.update {
+                    it.copy(
+                        currentStreak = currentStreak(goalDays),
+                        bestStreak    = bestStreak(goalDays)
+                    )
+                }
+            }
+        }
+    }
+
+    private fun currentStreak(goalDays: Set<LocalDate>): Int {
+        // A streak in progress today shouldn't look "broken" before the day is over.
+        var date = LocalDate.now()
+        if (date !in goalDays) date = date.minusDays(1)
+        var streak = 0
+        while (date in goalDays) {
+            streak++
+            date = date.minusDays(1)
+        }
+        return streak
+    }
+
+    private fun bestStreak(goalDays: Set<LocalDate>): Int {
+        if (goalDays.isEmpty()) return 0
+        val sorted = goalDays.sorted()
+        var best = 1
+        var current = 1
+        for (i in 1 until sorted.size) {
+            current = if (sorted[i] == sorted[i - 1].plusDays(1)) current + 1 else 1
+            if (current > best) best = current
+        }
+        return best
+    }
+
+    fun logWater(amountMl: Int) {
+        viewModelScope.launch { repo.logWater(amountMl) }
     }
 
     fun updateGoals(newStepGoal: Int, newWaterGoalMl: Int) {
@@ -177,8 +258,19 @@ class FitnessViewModel(private val repo: FitnessRepository) : ViewModel() {
     }
 
     fun toggleTheme() {
-        _state.update { it.copy(isDarkTheme = !it.isDarkTheme) }
+        val newValue = !_state.value.isDarkTheme
+        repo.setDarkTheme(newValue)
+        _state.update { it.copy(isDarkTheme = newValue) }
     }
+
+    fun setReminderEnabled(id: Int, enabled: Boolean) {
+        viewModelScope.launch { repo.setReminderEnabled(id, enabled) }
+    }
+
+    /** One-shot load of a past date range, for screens browsing history (weekly/monthly views). */
+    suspend fun getStepsInRange(fromDate: String, toDate: String) = repo.getStepsInRange(fromDate, toDate)
+    suspend fun getWaterInRange(fromDate: String, toDate: String) = repo.getWaterInRange(fromDate, toDate)
+    suspend fun getWeightsInRange(fromDate: String, toDate: String) = repo.getWeightsInRange(fromDate, toDate)
 }
 
 class FitnessViewModelFactory(

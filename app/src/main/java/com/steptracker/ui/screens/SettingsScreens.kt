@@ -3,12 +3,26 @@ package com.steptracker.ui.screens
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MonitorWeight
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import androidx.navigation.NavController
@@ -33,7 +47,7 @@ fun SettingsScreen(viewModel: FitnessViewModel, navController: NavController) {
 
         SettingSection("Profile") {
             SettingRow(
-                "👤",
+                Icons.Filled.Person,
                 if (state.userName.isNotEmpty()) state.userName else "Set up profile",
                 if (state.userAge > 0) "Age ${state.userAge}" else "Tap to set up"
             ) { navController.navigate("profile") }
@@ -42,7 +56,7 @@ fun SettingsScreen(viewModel: FitnessViewModel, navController: NavController) {
 
         SettingSection("Health tracking") {
             SettingRow(
-                "⚖️", "Weight & BMI",
+                Icons.Filled.MonitorWeight, "Weight & BMI",
                 if (state.userWeightKg > 0) "%.1f kg".format(state.userWeightKg) else "Not set"
             ) { navController.navigate("weight") }
         }
@@ -50,19 +64,20 @@ fun SettingsScreen(viewModel: FitnessViewModel, navController: NavController) {
 
         SettingSection("Goals") {
             SettingRow(
-                "🎯", "Daily step goal",
+                Icons.Filled.Flag, "Daily step goal",
                 "%,d steps".format(state.stepGoal)
             ) { navController.navigate("goals") }
             SDivider()
             SettingRow(
-                "💧", "Daily water goal",
+                Icons.Filled.WaterDrop, "Daily water goal",
                 "%.1fL".format(state.waterGoalMl / 1000f)
             ) { navController.navigate("goals") }
         }
         Spacer(Modifier.height(14.dp))
 
         SettingSection("Notifications") {
-            SettingRow("🔔", "Reminders", "5 active") {
+            val activeCount = state.reminders.count { it.enabled }
+            SettingRow(Icons.Filled.Notifications, "Reminders", "$activeCount active") {
                 navController.navigate("reminders")
             }
         }
@@ -73,7 +88,11 @@ fun SettingsScreen(viewModel: FitnessViewModel, navController: NavController) {
                 Modifier.fillMaxWidth().padding(vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("🌙", fontSize = 18.sp)
+                Icon(
+                    if (state.isDarkTheme) Icons.Filled.DarkMode else Icons.Filled.LightMode,
+                    contentDescription = null, tint = AppColors.TextSecondary,
+                    modifier = Modifier.size(18.dp)
+                )
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -101,36 +120,29 @@ fun SettingsScreen(viewModel: FitnessViewModel, navController: NavController) {
         Spacer(Modifier.height(14.dp))
 
         SettingSection("About") {
-            SettingRow("🌍", "App name",     "Orbitra") {}
+            SettingRow(Icons.Filled.Public,  "App name",     "Orbitra") {}
             SDivider()
-            SettingRow("🗄", "Data storage", "On-device (SQLite)") {}
+            SettingRow(Icons.Filled.Storage, "Data storage", "On-device (SQLite)") {}
             SDivider()
-            SettingRow("🔒", "Privacy",      "No data leaves device") {}
+            SettingRow(Icons.Filled.Lock,    "Privacy",      "No data leaves device") {}
             SDivider()
-            SettingRow("📱", "Version",      "1.0.0") {}
+            SettingRow(Icons.Filled.PhoneAndroid, "Version", "1.0.0") {}
         }
 
         Spacer(Modifier.height(80.dp))
     }
 }
 
-data class Reminder(
-    val id: Int, val time: String,
-    val label: String, val desc: String,
-    val on: Boolean
-)
+private fun formatReminderTime(hour: Int, minute: Int): String {
+    val h12  = when { hour == 0 -> 12; hour > 12 -> hour - 12; else -> hour }
+    val ampm = if (hour < 12) "AM" else "PM"
+    return "%d:%02d %s".format(h12, minute, ampm)
+}
 
 @Composable
-fun ReminderSettingsScreen() {
-    val reminders = remember {
-        mutableStateListOf(
-            Reminder(1, "7:30 AM",  "Morning nudge",      "Start your day with a step goal reminder",  true),
-            Reminder(2, "12:00 PM", "Midday water check", "Drink water and move around",               true),
-            Reminder(3, "3:00 PM",  "Afternoon activity", "A short walk beats the afternoon slump",    false),
-            Reminder(4, "8:00 PM",  "Evening check-in",   "See how close you are to your daily goal",  true),
-            Reminder(5, "9:30 PM",  "Goal summary",       "Full summary of today's steps and water",   true),
-        )
-    }
+fun ReminderSettingsScreen(viewModel: FitnessViewModel) {
+    val state by viewModel.uiState.collectAsState()
+    val reminders = state.reminders
 
     Column(
         Modifier
@@ -167,6 +179,13 @@ fun ReminderSettingsScreen() {
         Spacer(Modifier.height(16.dp))
 
         SettingSection("Daily reminders") {
+            if (reminders.isEmpty()) {
+                Text(
+                    "Loading reminders…", fontSize = 13.sp,
+                    color = AppColors.TextMuted,
+                    modifier = Modifier.padding(vertical = 12.dp)
+                )
+            }
             reminders.forEachIndexed { i, r ->
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 10.dp),
@@ -178,19 +197,19 @@ fun ReminderSettingsScreen() {
                             .border(1.dp, AppColors.Border, RoundedCornerShape(10.dp))
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
-                        Text(r.time, fontSize = 12.sp,
+                        Text(formatReminderTime(r.hour, r.minute), fontSize = 12.sp,
                             color = AppColors.Blue, fontWeight = FontWeight.Medium)
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(r.label, fontSize = 14.sp,
+                        Text(r.title, fontSize = 14.sp,
                             color = AppColors.TextPrimary, fontWeight = FontWeight.Medium)
-                        Text(r.desc, fontSize = 11.sp,
+                        Text(r.message, fontSize = 11.sp,
                             color = AppColors.TextMuted, lineHeight = 15.sp)
                     }
                     Switch(
-                        checked         = r.on,
-                        onCheckedChange = { reminders[i] = r.copy(on = it) },
+                        checked         = r.enabled,
+                        onCheckedChange = { viewModel.setReminderEnabled(r.id, it) },
                         colors          = SwitchDefaults.colors(
                             checkedTrackColor   = AppColors.Blue,
                             uncheckedTrackColor = AppColors.BgInset
@@ -331,7 +350,7 @@ fun SettingSection(title: String, content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-fun SettingRow(icon: String, label: String, value: String, onClick: () -> Unit) {
+fun SettingRow(icon: ImageVector, label: String, value: String, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -339,13 +358,16 @@ fun SettingRow(icon: String, label: String, value: String, onClick: () -> Unit) 
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(icon,  fontSize = 18.sp)
+        Icon(icon, contentDescription = null, tint = AppColors.TextSecondary, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(12.dp))
         Text(label, fontSize = 14.sp,
             color = AppColors.TextPrimary, modifier = Modifier.weight(1f))
         Text(value, fontSize = 13.sp, color = AppColors.TextMuted)
         Spacer(Modifier.width(6.dp))
-        Text("›", fontSize = 18.sp, color = AppColors.TextMuted)
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
+            tint = AppColors.TextMuted, modifier = Modifier.size(18.dp)
+        )
     }
 }
 

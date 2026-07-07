@@ -11,6 +11,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,24 +26,27 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.*
 import com.steptracker.data.db.AppDatabase
 import com.steptracker.data.repository.FitnessRepository
-import com.steptracker.notifications.DailySummaryWorker
 import com.steptracker.notifications.NotificationHelper
 import com.steptracker.ui.screens.*
 import com.steptracker.ui.theme.AppColors
 import com.steptracker.ui.theme.StepTrackerTheme
 import com.steptracker.viewmodel.FitnessViewModel
 import com.steptracker.viewmodel.FitnessViewModelFactory
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+
+    private lateinit var repo: FitnessRepository
 
     private val requestNotificationPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) NotificationHelper.scheduleAllReminders(this)
+        if (granted) syncReminders()
     }
 
     private val requestActivityPermission = registerForActivityResult(
@@ -51,6 +60,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        repo = FitnessRepository(AppDatabase.getInstance(this), this)
+
         // Set up notification channels
         NotificationHelper.setup(this)
 
@@ -59,10 +70,10 @@ class MainActivity : ComponentActivity() {
             val ok = ContextCompat.checkSelfPermission(
                 this, Manifest.permission.POST_NOTIFICATIONS
             ) == PackageManager.PERMISSION_GRANTED
-            if (ok) NotificationHelper.scheduleAllReminders(this)
+            if (ok) syncReminders()
             else requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            NotificationHelper.scheduleAllReminders(this)
+            syncReminders()
         }
 
         // Ask activity recognition permission immediately on Android 10+
@@ -80,18 +91,17 @@ class MainActivity : ComponentActivity() {
             StepCounterService.start(this)
         }
 
-        // Schedule nightly summary notification
-        DailySummaryWorker.schedule(this)
-
-        // Wire up database and repository
-        val db   = AppDatabase.getInstance(this)
-        val repo = FitnessRepository(db, this)
-
         setContent {
             val vm: FitnessViewModel = viewModel(
                 factory = FitnessViewModelFactory(repo)
             )
             AppRoot(vm)
+        }
+    }
+
+    private fun syncReminders() {
+        lifecycleScope.launch {
+            NotificationHelper.syncReminders(this@MainActivity, repo.getRemindersOnce())
         }
     }
 }
@@ -135,7 +145,7 @@ fun MainScreen(viewModel: FitnessViewModel) {
             composable("weekly")    { WeeklyScreen(viewModel) }
             composable("insights")  { InsightsScreen(viewModel) }
             composable("settings")  { SettingsScreen(viewModel, navController) }
-            composable("reminders") { ReminderSettingsScreen() }
+            composable("reminders") { ReminderSettingsScreen(viewModel) }
             composable("goals")     { GoalSettingsScreen(viewModel) }
             composable("profile")   { ProfileScreen(viewModel) }
             composable("weight")    { WeightScreen(viewModel) }
@@ -163,10 +173,10 @@ fun BottomNav(
     modifier: Modifier = Modifier
 ) {
     val items = listOf(
-        Triple("home",     "Home",     "🏃"),
-        Triple("weekly",   "Weekly",   "📅"),
-        Triple("insights", "Insights", "📊"),
-        Triple("settings", "Settings", "⚙️"),
+        Triple("home",     "Home",     Icons.Filled.Home),
+        Triple("weekly",   "Weekly",   Icons.Filled.CalendarMonth),
+        Triple("insights", "Insights", Icons.Filled.BarChart),
+        Triple("settings", "Settings", Icons.Filled.Settings),
     )
 
     Row(
@@ -188,7 +198,13 @@ fun BottomNav(
                     .padding(vertical = 2.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(icon, fontSize = 20.sp)
+                // Decorative — the visible label text below already provides
+                // the accessible name for this clickable region.
+                Icon(
+                    icon, contentDescription = null,
+                    tint = if (active) AppColors.Blue else AppColors.TextMuted,
+                    modifier = Modifier.size(20.dp)
+                )
                 Spacer(Modifier.height(2.dp))
                 Text(
                     label,
