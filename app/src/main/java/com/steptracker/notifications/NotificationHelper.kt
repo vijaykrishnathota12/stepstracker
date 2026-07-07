@@ -6,6 +6,7 @@ import android.app.*
 import android.content.*
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import com.steptracker.MainActivity
 import com.steptracker.R
 import com.steptracker.data.model.ReminderConfig
 import java.util.Calendar
@@ -60,7 +61,7 @@ object NotificationHelper {
 
     @SuppressLint("MissingPermission")
     fun showNotification(context: Context, notifId: Int, title: String, message: String) {
-        val intent = Intent(context, Class.forName("com.steptracker.MainActivity")).apply {
+        val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }
         val pendingIntent = PendingIntent.getActivity(

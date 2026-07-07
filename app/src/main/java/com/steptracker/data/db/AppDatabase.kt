@@ -90,6 +90,11 @@ abstract class AppDatabase : RoomDatabase() {
                 )
                     .addMigrations(MIGRATION_3_4)
                     .addCallback(SEED_CALLBACK)
+                    // Room tries addMigrations() first and only reaches this
+                    // if a device is on some version we have no explicit path
+                    // for (e.g. a stale install from an old test build) — in
+                    // that case recreate rather than hard-crash the app.
+                    .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { INSTANCE = it }
             }

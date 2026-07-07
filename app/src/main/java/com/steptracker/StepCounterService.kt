@@ -4,6 +4,7 @@ import android.app.*
 import android.content.Intent
 import android.hardware.*
 import android.os.IBinder
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.steptracker.data.db.AppDatabase
 import com.steptracker.data.repository.FitnessRepository
@@ -32,10 +33,15 @@ class StepCounterService : Service(), SensorEventListener {
         event?.let {
             val totalSteps = it.values[0].toInt()
             scope.launch {
-                repo.addSteps(totalSteps)
-                // Update notification with current steps
-                val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-                nm.notify(NOTIF_ID, buildNotification(totalSteps))
+                // This runs for the lifetime of a long-running foreground service —
+                // a single bad write must not crash the whole app/service.
+                try {
+                    repo.addSteps(totalSteps)
+                    val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+                    nm.notify(NOTIF_ID, buildNotification(totalSteps))
+                } catch (e: Exception) {
+                    Log.e("StepCounterService", "Failed to record step update", e)
+                }
             }
         }
     }
