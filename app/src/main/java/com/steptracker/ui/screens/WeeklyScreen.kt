@@ -80,8 +80,16 @@ fun WeeklyScreen(viewModel: FitnessViewModel) {
             .padding(horizontal = 16.dp)
     ) {
         Spacer(Modifier.height(16.dp))
-        Text("This week", fontSize = 22.sp,
-            fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary)
+        Text(
+            when {
+                weekOffset == 0  -> "This week"
+                weekOffset == -1 -> "Last week"
+                weekOffset < 0   -> "${-weekOffset} weeks ago"
+                else             -> "This week"
+            },
+            fontSize = 22.sp,
+            fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary
+        )
 
         Spacer(Modifier.height(10.dp))
 

@@ -70,18 +70,8 @@ class MainActivity : ComponentActivity() {
         // Set up notification channels
         NotificationHelper.setup(this)
 
-        // Ask notification permission on Android 13+
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val ok = ContextCompat.checkSelfPermission(
-                this, Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-            if (ok) syncReminders()
-            else requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else {
-            syncReminders()
-        }
-
-        // Ask activity recognition permission immediately on Android 10+
+        // Ask activity recognition (step sensor) permission first — it's the
+        // app's core purpose, asked before notifications on Android 10+.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val ok = ContextCompat.checkSelfPermission(
                 this, Manifest.permission.ACTIVITY_RECOGNITION
@@ -94,6 +84,17 @@ class MainActivity : ComponentActivity() {
         } else {
             // Below Android 10 — no permission needed
             StepCounterService.start(this)
+        }
+
+        // Ask notification permission on Android 13+, after the sensor prompt.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val ok = ContextCompat.checkSelfPermission(
+                this, Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (ok) syncReminders()
+            else requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            syncReminders()
         }
 
         setContent {

@@ -127,33 +127,37 @@ fun InsightsScreen(viewModel: FitnessViewModel) {
 private fun OverviewContent(state: FitnessUiState, monthOffset: Int) {
     val isCurrentMonth = monthOffset == 0
 
-    // ── Daily stats ───────────────────────────────────────────────────────
-    Text("TODAY", fontSize = 11.sp, color = AppColors.TextMuted,
-        fontWeight = FontWeight.Medium, letterSpacing = 0.4.sp,
-        modifier = Modifier.padding(bottom = 8.dp))
-
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        KpiBox(
-            if (state.todaySteps > 0) "%,d".format(state.todaySteps) else "—",
-            "steps", "", true, Modifier.weight(1f)
-        )
-        KpiBox(
-            if (state.waterMl > 0) "%.1fL".format(state.waterMl / 1000f) else "—",
-            "water", "", true, Modifier.weight(1f)
-        )
-        KpiBox(
-            if (state.calories > 0) "${state.calories}" else "—",
-            "kcal", "", true, Modifier.weight(1f)
-        )
-        KpiBox(
-            "${state.currentStreak}",
-            "streak", "days", true, Modifier.weight(1f)
-        )
-    }
-    Spacer(Modifier.height(14.dp))
-
-    // ── Today's progress bars ─────────────────────────────────────────────
+    // "Today" and "last 7 days" are both anchored to the real current date —
+    // they don't mean anything for a month the user has navigated away from,
+    // so only show them alongside the current month (the Heatmap tab is
+    // what shows real history for a browsed month/day).
     if (isCurrentMonth) {
+        // ── Daily stats ───────────────────────────────────────────────────
+        Text("TODAY", fontSize = 11.sp, color = AppColors.TextMuted,
+            fontWeight = FontWeight.Medium, letterSpacing = 0.4.sp,
+            modifier = Modifier.padding(bottom = 8.dp))
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            KpiBox(
+                if (state.todaySteps > 0) "%,d".format(state.todaySteps) else "—",
+                "steps", "", true, Modifier.weight(1f)
+            )
+            KpiBox(
+                if (state.waterMl > 0) "%.1fL".format(state.waterMl / 1000f) else "—",
+                "water", "", true, Modifier.weight(1f)
+            )
+            KpiBox(
+                if (state.calories > 0) "${state.calories}" else "—",
+                "kcal", "", true, Modifier.weight(1f)
+            )
+            KpiBox(
+                "${state.currentStreak}",
+                "streak", "days", true, Modifier.weight(1f)
+            )
+        }
+        Spacer(Modifier.height(14.dp))
+
+        // ── Today's progress bars ─────────────────────────────────────────
         InsightCard("Today's progress") {
             val stepProgress  = (state.todaySteps.toFloat() / state.stepGoal).coerceIn(0f, 1f)
             val waterProgress = (state.waterMl.toFloat() / state.waterGoalMl).coerceIn(0f, 1f)
@@ -175,39 +179,47 @@ private fun OverviewContent(state: FitnessUiState, monthOffset: Int) {
                 (state.calories / 400f).coerceIn(0f, 1f), AppColors.Amber)
         }
         Spacer(Modifier.height(14.dp))
-    }
 
-    // ── Weekly summary ────────────────────────────────────────────────────
-    // Deliberately labeled "last 7 days" rather than "this week" — this uses
-    // a rolling window ending today, not the Mon-Sun calendar week the
-    // Weekly tab shows, and the two totals can legitimately differ.
-    Text("LAST 7 DAYS", fontSize = 11.sp, color = AppColors.TextMuted,
-        fontWeight = FontWeight.Medium, letterSpacing = 0.4.sp,
-        modifier = Modifier.padding(bottom = 8.dp))
+        // ── Weekly summary ──────────────────────────────────────────────────
+        // Deliberately labeled "last 7 days" rather than "this week" — this uses
+        // a rolling window ending today, not the Mon-Sun calendar week the
+        // Weekly tab shows, and the two totals can legitimately differ.
+        Text("LAST 7 DAYS", fontSize = 11.sp, color = AppColors.TextMuted,
+            fontWeight = FontWeight.Medium, letterSpacing = 0.4.sp,
+            modifier = Modifier.padding(bottom = 8.dp))
 
-    val weeklyTotal   = state.weeklySteps.sum()
-    val daysWithSteps = state.weeklySteps.count { it > 0 }
-    val weeklyAvg     = if (daysWithSteps > 0) weeklyTotal / daysWithSteps else 0
+        val weeklyTotal   = state.weeklySteps.sum()
+        val daysWithSteps = state.weeklySteps.count { it > 0 }
+        val weeklyAvg     = if (daysWithSteps > 0) weeklyTotal / daysWithSteps else 0
 
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        KpiBox("%,d".format(weeklyTotal), "total steps", "", true, Modifier.weight(1f))
-        KpiBox("%,d".format(weeklyAvg),   "avg/day",     "", true, Modifier.weight(1f))
-        KpiBox("$daysWithSteps/7",        "active days", "", true, Modifier.weight(1f))
-    }
-    Spacer(Modifier.height(14.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            KpiBox("%,d".format(weeklyTotal), "total steps", "", true, Modifier.weight(1f))
+            KpiBox("%,d".format(weeklyAvg),   "avg/day",     "", true, Modifier.weight(1f))
+            KpiBox("$daysWithSteps/7",        "active days", "", true, Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(14.dp))
 
-    // Weekly step bar chart
-    if (weeklyTotal > 0) {
-        InsightCard("Steps, last 7 days") {
-            val days  = listOf("M","T","W","T","F","S","S")
-            val today = java.time.LocalDate.now().dayOfWeek.value - 1
-            GradientBarChart(
-                labels         = days,
-                values         = state.weeklySteps.map { it.toFloat() },
-                maxValue       = maxOf(state.stepGoal.toFloat(), state.weeklySteps.maxOrNull()?.toFloat() ?: 0f),
-                color          = AppColors.Blue,
-                highlightIndex = today,
-                height         = 80.dp
+        // Weekly step bar chart
+        if (weeklyTotal > 0) {
+            InsightCard("Steps, last 7 days") {
+                val days  = listOf("M","T","W","T","F","S","S")
+                val today = java.time.LocalDate.now().dayOfWeek.value - 1
+                GradientBarChart(
+                    labels         = days,
+                    values         = state.weeklySteps.map { it.toFloat() },
+                    maxValue       = maxOf(state.stepGoal.toFloat(), state.weeklySteps.maxOrNull()?.toFloat() ?: 0f),
+                    color          = AppColors.Blue,
+                    highlightIndex = today,
+                    height         = 80.dp
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+        }
+    } else {
+        InsightCard("Browsing a different month") {
+            Text(
+                "Switch to the Heatmap tab to see real step history for this month, or come back to the current month for today's stats.",
+                fontSize = 12.sp, color = AppColors.TextMuted, lineHeight = 17.sp
             )
         }
         Spacer(Modifier.height(14.dp))
