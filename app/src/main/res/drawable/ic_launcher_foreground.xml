@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Space background -->
+    <path android:fillColor="#060D1F"
+        android:pathData="M0,0L108,0L108,108L0,108Z"/>
+
+    <!-- Stars -->
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.9"
+        android:pathData="M20,22m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0"/>
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.7"
+        android:pathData="M85,20m-1.5,0a1.5,1.5 0,1 1,3 0a1.5,1.5 0,1 1,-3 0"/>
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.6"
+        android:pathData="M88,75m-1.5,0a1.5,1.5 0,1 1,3 0a1.5,1.5 0,1 1,-3 0"/>
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.5"
+        android:pathData="M18,80m-1,0a1,1 0,1 1,2 0a1,1 0,1 1,-2 0"/>
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.8"
+        android:pathData="M72,18m-1,0a1,1 0,1 1,2 0a1,1 0,1 1,-2 0"/>
+
+    <!-- Planet outer glow -->
+    <path android:fillColor="#3B82F6" android:fillAlpha="0.15"
+        android:pathData="M54,54m-34,0a34,34 0,1 1,68 0a34,34 0,1 1,-68 0"/>
+
+    <!-- Planet body -->
+    <path android:fillColor="#1E3A8A"
+        android:pathData="M54,54m-26,0a26,26 0,1 1,52 0a26,26 0,1 1,-52 0"/>
+
+    <!-- Planet surface gradient effect -->
+    <path android:fillColor="#3B82F6" android:fillAlpha="0.85"
+        android:pathData="M54,54m-24,0a24,24 0,1 1,48 0a24,24 0,1 1,-48 0"/>
+
+    <!-- Planet atmosphere top -->
+    <path android:fillColor="#60A5FA" android:fillAlpha="0.4"
+        android:pathData="M38,38 Q54,28 70,38 Q62,46 54,48 Q46,46 38,38Z"/>
+
+    <!-- Ring system - back left -->
+    <path
+        android:strokeColor="#7C3AED"
+        android:strokeWidth="2"
+        android:fillColor="#00000000"
+        android:strokeAlpha="0.6"
+        android:pathData="M24,50 Q39,40 54,38 Q69,40 84,50"/>
+
+    <!-- Ring system - front -->
+    <path
+        android:strokeColor="#A78BFA"
+        android:strokeWidth="3.5"
+        android:fillColor="#00000000"
+        android:pathData="M24,62 Q39,72 54,74 Q69,72 84,62"/>
+
+    <!-- Ring highlight -->
+    <path
+        android:strokeColor="#C4B5FD"
+        android:strokeWidth="1.5"
+        android:fillColor="#00000000"
+        android:strokeAlpha="0.5"
+        android:pathData="M30,65 Q42,73 54,75 Q66,73 78,65"/>
+
+    <!-- Orbiting moon glow -->
+    <path android:fillColor="#10B981" android:fillAlpha="0.25"
+        android:pathData="M80,32m-8,0a8,8 0,1 1,16 0a8,8 0,1 1,-16 0"/>
+
+    <!-- Orbiting moon -->
+    <path android:fillColor="#10B981"
+        android:pathData="M80,32m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0"/>
+
+    <!-- Moon shine -->
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.3"
+        android:pathData="M77,29m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0"/>
+
+</vector>

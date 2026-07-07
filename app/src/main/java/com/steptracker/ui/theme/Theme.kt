@@ -1,0 +1,92 @@
+package com.steptracker.ui.theme
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.Color
+
+// ── Color Tokens ──────────────────────────────────────────────────────────────
+object AppColors {
+    // Shared accent colors — same in both modes
+    val Blue      = Color(0xFF3B82F6)
+    val BlueDark  = Color(0xFF1D4ED8)
+    val Purple    = Color(0xFF8B5CF6)
+    val Green     = Color(0xFF10B981)
+    val Red       = Color(0xFFEF4444)
+    val Amber     = Color(0xFFF59E0B)
+    val Orange    = Color(0xFFF97316)
+    val Cyan      = Color(0xFF06B6D4)
+    val Pink      = Color(0xFFEC4899)
+
+    // Dynamic colors — change with theme
+    var BgDeep        = Color(0xFF0A0F1E)
+    var BgCard        = Color(0xFF111827)
+    var BgInset       = Color(0xFF1F2937)
+    var Border        = Color(0xFF374151)
+    var TextPrimary   = Color(0xFFF9FAFB)
+    var TextSecondary = Color(0xFF9CA3AF)
+    var TextMuted     = Color(0xFF6B7280)
+    var IsLight       = false
+
+    fun applyDark() {
+        IsLight       = false
+        BgDeep        = Color(0xFF0A0F1E)
+        BgCard        = Color(0xFF111827)
+        BgInset       = Color(0xFF1F2937)
+        Border        = Color(0xFF374151)
+        TextPrimary   = Color(0xFFF9FAFB)
+        TextSecondary = Color(0xFF9CA3AF)
+        TextMuted     = Color(0xFF6B7280)
+    }
+
+    fun applyLight() {
+        IsLight       = true
+        BgDeep        = Color(0xFFF8FAFF)
+        BgCard        = Color(0xFFFFFFFF)
+        BgInset       = Color(0xFFF1F5F9)
+        Border        = Color(0xFFE2E8F0)
+        TextPrimary   = Color(0xFF0F172A)
+        TextSecondary = Color(0xFF475569)
+        TextMuted     = Color(0xFF94A3B8)
+    }
+}
+
+// ── Theme State ───────────────────────────────────────────────────────────────
+val LocalIsDarkTheme = compositionLocalOf { true }
+
+@Composable
+fun StepTrackerTheme(
+    isDark: Boolean = true,
+    content: @Composable () -> Unit
+) {
+    if (isDark) AppColors.applyDark() else AppColors.applyLight()
+
+    val colorScheme = if (isDark) {
+        darkColorScheme(
+            primary      = AppColors.Blue,
+            secondary    = AppColors.Purple,
+            tertiary     = AppColors.Green,
+            background   = AppColors.BgDeep,
+            surface      = AppColors.BgCard,
+            onBackground = AppColors.TextPrimary,
+            onSurface    = AppColors.TextPrimary,
+        )
+    } else {
+        lightColorScheme(
+            primary      = AppColors.Blue,
+            secondary    = AppColors.Purple,
+            tertiary     = AppColors.Green,
+            background   = AppColors.BgDeep,
+            surface      = AppColors.BgCard,
+            onBackground = AppColors.TextPrimary,
+            onSurface    = AppColors.TextPrimary,
+        )
+    }
+
+    CompositionLocalProvider(LocalIsDarkTheme provides isDark) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            content     = content
+        )
+    }
+}
