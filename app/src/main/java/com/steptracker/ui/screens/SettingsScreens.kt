@@ -2,6 +2,7 @@ package com.steptracker.ui.screens
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import androidx.navigation.NavController
+import com.steptracker.ui.components.PrimaryButton
 import com.steptracker.ui.theme.AppColors
 import com.steptracker.viewmodel.FitnessViewModel
 
@@ -49,7 +51,8 @@ fun SettingsScreen(viewModel: FitnessViewModel, navController: NavController) {
             SettingRow(
                 Icons.Filled.Person,
                 if (state.userName.isNotEmpty()) state.userName else "Set up profile",
-                if (state.userAge > 0) "Age ${state.userAge}" else "Tap to set up"
+                if (state.userAge > 0) "Age ${state.userAge}" else "Tap to set up",
+                tint = AppColors.Blue
             ) { navController.navigate("profile") }
         }
         Spacer(Modifier.height(14.dp))
@@ -57,7 +60,8 @@ fun SettingsScreen(viewModel: FitnessViewModel, navController: NavController) {
         SettingSection("Health tracking") {
             SettingRow(
                 Icons.Filled.MonitorWeight, "Weight & BMI",
-                if (state.userWeightKg > 0) "%.1f kg".format(state.userWeightKg) else "Not set"
+                if (state.userWeightKg > 0) "%.1f kg".format(state.userWeightKg) else "Not set",
+                tint = AppColors.Purple
             ) { navController.navigate("weight") }
         }
         Spacer(Modifier.height(14.dp))
@@ -65,19 +69,21 @@ fun SettingsScreen(viewModel: FitnessViewModel, navController: NavController) {
         SettingSection("Goals") {
             SettingRow(
                 Icons.Filled.Flag, "Daily step goal",
-                "%,d steps".format(state.stepGoal)
+                "%,d steps".format(state.stepGoal),
+                tint = AppColors.Blue
             ) { navController.navigate("goals") }
             SDivider()
             SettingRow(
                 Icons.Filled.WaterDrop, "Daily water goal",
-                "%.1fL".format(state.waterGoalMl / 1000f)
+                "%.1fL".format(state.waterGoalMl / 1000f),
+                tint = AppColors.Cyan
             ) { navController.navigate("goals") }
         }
         Spacer(Modifier.height(14.dp))
 
         SettingSection("Notifications") {
             val activeCount = state.reminders.count { it.enabled }
-            SettingRow(Icons.Filled.Notifications, "Reminders", "$activeCount active") {
+            SettingRow(Icons.Filled.Notifications, "Reminders", "$activeCount active", tint = AppColors.Amber) {
                 navController.navigate("reminders")
             }
         }
@@ -120,13 +126,13 @@ fun SettingsScreen(viewModel: FitnessViewModel, navController: NavController) {
         Spacer(Modifier.height(14.dp))
 
         SettingSection("About") {
-            SettingRow(Icons.Filled.Public,  "App name",     "Orbitra") {}
+            SettingRow(Icons.Filled.Public,  "App name",     "Orbitra", tint = AppColors.Cyan) {}
             SDivider()
-            SettingRow(Icons.Filled.Storage, "Data storage", "On-device (SQLite)") {}
+            SettingRow(Icons.Filled.Storage, "Data storage", "On-device (SQLite)", tint = AppColors.Green) {}
             SDivider()
-            SettingRow(Icons.Filled.Lock,    "Privacy",      "No data leaves device") {}
+            SettingRow(Icons.Filled.Lock,    "Privacy",      "No data leaves device", tint = AppColors.Green) {}
             SDivider()
-            SettingRow(Icons.Filled.PhoneAndroid, "Version", "1.0.0") {}
+            SettingRow(Icons.Filled.PhoneAndroid, "Version", "1.0.0", tint = AppColors.TextMuted) {}
         }
 
         Spacer(Modifier.height(80.dp))
@@ -312,22 +318,12 @@ fun GoalSettingsScreen(viewModel: FitnessViewModel) {
         }
         Spacer(Modifier.height(20.dp))
 
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(if (saved) Color(0xFF0A2A1A) else Color(0xFF1E3A5F))
-                .clickable { viewModel.updateGoals(stepGoal, waterGoal); saved = true }
-                .padding(vertical = 16.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                if (saved) "✓ Goals saved!" else "Save goals",
-                fontSize   = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color      = if (saved) AppColors.Green else AppColors.Blue
-            )
-        }
+        PrimaryButton(
+            text = "Save goals",
+            isSaved = saved,
+            savedText = "✓ Goals saved!",
+            onClick = { viewModel.updateGoals(stepGoal, waterGoal); saved = true }
+        )
 
         Spacer(Modifier.height(80.dp))
     }
@@ -350,15 +346,23 @@ fun SettingSection(title: String, content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-fun SettingRow(icon: ImageVector, label: String, value: String, onClick: () -> Unit) {
+fun SettingRow(
+    icon: ImageVector, label: String, value: String,
+    tint: Color = AppColors.Blue, onClick: () -> Unit
+) {
     Row(
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = AppColors.TextSecondary, modifier = Modifier.size(18.dp))
+        Box(
+            Modifier.size(34.dp).background(tint.copy(alpha = 0.16f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+        }
         Spacer(Modifier.width(12.dp))
         Text(label, fontSize = 14.sp,
             color = AppColors.TextPrimary, modifier = Modifier.weight(1f))

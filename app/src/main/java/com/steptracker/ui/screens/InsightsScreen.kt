@@ -17,10 +17,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
+import com.steptracker.ui.components.GradientBarChart
 import com.steptracker.ui.theme.AppColors
 import com.steptracker.viewmodel.FitnessViewModel
 import com.steptracker.viewmodel.FitnessUiState
@@ -194,38 +196,16 @@ private fun OverviewContent(state: FitnessUiState, monthOffset: Int) {
     // Weekly step bar chart
     if (weeklyTotal > 0) {
         InsightCard("Steps this week") {
-            val days  = listOf("Mon","Tue","Wed","Thu","Fri","Sat","Sun")
-            val maxV  = state.weeklySteps.maxOrNull()?.toFloat()?.coerceAtLeast(1f) ?: 1f
+            val days  = listOf("M","T","W","T","F","S","S")
             val today = java.time.LocalDate.now().dayOfWeek.value - 1
-
-            Row(
-                Modifier.fillMaxWidth().height(80.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment     = Alignment.Bottom
-            ) {
-                days.forEachIndexed { i, day ->
-                    val v    = state.weeklySteps.getOrElse(i) { 0 }
-                    val frac = if (v > 0) (v / maxV).coerceIn(0.02f, 1f) else 0.02f
-                    Column(
-                        Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Bottom
-                    ) {
-                        Box(
-                            Modifier.fillMaxWidth().fillMaxHeight(frac)
-                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(
-                                    topStart = 4.dp, topEnd = 4.dp))
-                                .background(
-                                    if (i == today) AppColors.Purple
-                                    else if (v >= state.stepGoal) AppColors.Green
-                                    else AppColors.Blue.copy(alpha = 0.6f)
-                                )
-                        )
-                        Spacer(Modifier.height(3.dp))
-                        Text(day.first().toString(), fontSize = 9.sp, color = AppColors.TextMuted)
-                    }
-                }
-            }
+            GradientBarChart(
+                labels         = days,
+                values         = state.weeklySteps.map { it.toFloat() },
+                maxValue       = maxOf(state.stepGoal.toFloat(), state.weeklySteps.maxOrNull()?.toFloat() ?: 0f),
+                color          = AppColors.Blue,
+                highlightIndex = today,
+                height         = 80.dp
+            )
         }
         Spacer(Modifier.height(14.dp))
     }
@@ -366,10 +346,12 @@ private fun HeatmapContent(
     }
 
     // Build step data — real for today and every past day in this month, from the DB
+    var todayGridIndex = -1
     val stepData = buildList {
         repeat(startOffset) { add(0) }
         repeat(daysInMonth) { day ->
             val date = firstDay.plusDays(day.toLong())
+            if (date == today) todayGridIndex = size
             add(
                 when {
                     date == today  -> state.todaySteps
@@ -382,13 +364,14 @@ private fun HeatmapContent(
         while (size % 7 != 0) add(-1)
     }
 
-    val stepColors = listOf(
-        Color(0xFF0D1626),  // no data
-        Color(0xFF3B0A0A),  // very low — dark red
-        Color(0xFF7B1A1A),  // low — red
-        Color(0xFF1A4A1A),  // medium — dark green
-        Color(0xFF22C55E)   // excellent — bright green
-    )
+    val heatLow    = Color(0xFF7B1A1A)
+    val heatMid    = Color(0xFFB45309)
+    val heatHigh   = Color(0xFF22C55E)
+    val noDataColor = Color(0xFF141F33)
+
+    fun colorForFraction(fraction: Float): Color =
+        if (fraction < 0.5f) lerp(heatLow, heatMid, fraction * 2f)
+        else lerp(heatMid, heatHigh, (fraction - 0.5f) * 2f)
 
     InsightCard("Step activity — ${currentMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy"))}") {
         val dayLabels = listOf("M","T","W","T","F","S","S")
@@ -412,17 +395,20 @@ private fun HeatmapContent(
                         val v   = if (idx < stepData.size) stepData[idx] else -1
                         val bg  = when {
                             v < 0  -> Color(0xFF0A0F1E)   // future/padding — very dark
-                            v == 0 -> stepColors[0]        // no data
-                            else   -> {
-                                val ci = ((v.toFloat() / state.stepGoal * 4).toInt()).coerceIn(1, 4)
-                                stepColors[ci]
-                            }
+                            v == 0 -> noDataColor
+                            else   -> colorForFraction((v.toFloat() / state.stepGoal).coerceIn(0f, 1f))
                         }
                         Box(
                             Modifier
                                 .weight(1f)
                                 .aspectRatio(1f)
-                                .background(bg, RoundedCornerShape(4.dp))
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(bg)
+                                .then(
+                                    if (idx == todayGridIndex)
+                                        Modifier.border(1.5.dp, AppColors.Blue, RoundedCornerShape(6.dp))
+                                    else Modifier
+                                )
                         )
                     }
                 }
@@ -435,10 +421,11 @@ private fun HeatmapContent(
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text("None", fontSize = 10.sp, color = AppColors.TextMuted)
-            stepColors.forEach { c ->
-                Box(Modifier.size(14.dp).background(c, RoundedCornerShape(3.dp)))
+            (listOf(noDataColor) + (0..3).map { colorForFraction(it / 3f) }).forEach { c ->
+                Box(Modifier.size(14.dp).clip(RoundedCornerShape(4.dp)).background(c))
             }
-            Text("Goal+", fontSize = 10.sp, color = AppColors.TextMuted)        }
+            Text("Goal+", fontSize = 10.sp, color = AppColors.TextMuted)
+        }
     }
 }
 

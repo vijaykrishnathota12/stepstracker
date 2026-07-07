@@ -3,6 +3,7 @@ package com.steptracker.ui.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
 // ── Color Tokens ──────────────────────────────────────────────────────────────
@@ -19,36 +20,52 @@ object AppColors {
     val Pink      = Color(0xFFEC4899)
 
     // Dynamic colors — change with theme
-    var BgDeep        = Color(0xFF0A0F1E)
-    var BgCard        = Color(0xFF111827)
-    var BgInset       = Color(0xFF1F2937)
-    var Border        = Color(0xFF374151)
-    var TextPrimary   = Color(0xFFF9FAFB)
-    var TextSecondary = Color(0xFF9CA3AF)
-    var TextMuted     = Color(0xFF6B7280)
-    var IsLight       = false
+    var BgDeep         = Color(0xFF0A0F1E)
+    var BgCard         = Color(0xFF111827)
+    var BgCardElevated = Color(0xFF16213A)
+    var BgInset        = Color(0xFF1F2937)
+    var Border         = Color(0xFF374151)
+    var TextPrimary    = Color(0xFFF9FAFB)
+    var TextSecondary  = Color(0xFF9CA3AF)
+    var TextMuted      = Color(0xFF6B7280)
+    var IsLight        = false
 
     fun applyDark() {
-        IsLight       = false
-        BgDeep        = Color(0xFF0A0F1E)
-        BgCard        = Color(0xFF111827)
-        BgInset       = Color(0xFF1F2937)
-        Border        = Color(0xFF374151)
-        TextPrimary   = Color(0xFFF9FAFB)
-        TextSecondary = Color(0xFF9CA3AF)
-        TextMuted     = Color(0xFF6B7280)
+        IsLight        = false
+        BgDeep         = Color(0xFF0A0F1E)
+        BgCard         = Color(0xFF111827)
+        BgCardElevated = Color(0xFF16213A)
+        BgInset        = Color(0xFF1F2937)
+        Border         = Color(0xFF374151)
+        TextPrimary    = Color(0xFFF9FAFB)
+        TextSecondary  = Color(0xFF9CA3AF)
+        TextMuted      = Color(0xFF6B7280)
     }
 
     fun applyLight() {
-        IsLight       = true
-        BgDeep        = Color(0xFFF8FAFF)
-        BgCard        = Color(0xFFFFFFFF)
-        BgInset       = Color(0xFFF1F5F9)
-        Border        = Color(0xFFE2E8F0)
-        TextPrimary   = Color(0xFF0F172A)
-        TextSecondary = Color(0xFF475569)
-        TextMuted     = Color(0xFF94A3B8)
+        IsLight        = true
+        BgDeep         = Color(0xFFF8FAFF)
+        BgCard         = Color(0xFFFFFFFF)
+        BgCardElevated = Color(0xFFEFF4FF)
+        BgInset        = Color(0xFFF1F5F9)
+        Border         = Color(0xFFE2E8F0)
+        TextPrimary    = Color(0xFF0F172A)
+        TextSecondary  = Color(0xFF475569)
+        TextMuted      = Color(0xFF94A3B8)
     }
+
+    // Rich multi-stop hero background — used behind the Home header and the
+    // Profile banner instead of every screen inventing its own inline gradient.
+    fun heroGradient(): Brush = Brush.verticalGradient(
+        if (IsLight) listOf(Color(0xFFEFF6FF), Color(0xFFE0E9FF), Color(0xFFF8FAFF))
+        else listOf(Color(0xFF16224A), Color(0xFF101B36), BgDeep)
+    )
+
+    // Soft radial glow dropped behind a focal element (the step ring, the
+    // profile avatar) to fake depth without a real drop shadow.
+    fun glow(color: Color): Brush = Brush.radialGradient(
+        listOf(color.copy(alpha = 0.35f), color.copy(alpha = 0f))
+    )
 }
 
 // ── Theme State ───────────────────────────────────────────────────────────────

@@ -36,6 +36,10 @@ class FitnessRepository(private val db: AppDatabase, private val context: Contex
     suspend fun getStepsInRange(fromDate: String, toDate: String): List<StepEntry> =
         db.stepDao().getStepEntriesInRange(fromDate, toDate)
 
+    fun getTotalStepsAllTime(): Flow<Int?> = db.stepDao().getTotalStepsAllTime()
+
+    fun getFirstEntryDate(): Flow<String?> = db.stepDao().getFirstEntryDate()
+
     // TYPE_STEP_COUNTER counts steps since the last device reboot, so a raw
     // "sensorTotal - baseline" delta breaks the moment the phone restarts —
     // the sensor total drops back near zero while our stored baseline stays

@@ -12,6 +12,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
+import com.steptracker.ui.components.ChartEmptyState
+import com.steptracker.ui.components.GradientBarChart
 import com.steptracker.ui.theme.AppColors
 import com.steptracker.viewmodel.FitnessViewModel
 import java.time.LocalDate
@@ -142,14 +144,15 @@ fun WeeklyScreen(viewModel: FitnessViewModel) {
         WeekCard("Steps per day — goal: ${"%,d".format(state.stepGoal)}") {
             Spacer(Modifier.height(8.dp))
             if (totalSteps == 0) {
-                EmptyState("No step data for this week")
+                ChartEmptyState("No step data for this week")
             } else {
-                SimpleBarChart(
-                    days     = days,
-                    values   = steps.map { it.toFloat() },
-                    maxVal   = maxOf(state.stepGoal.toFloat(), steps.max().toFloat()),
-                    color    = AppColors.Blue,
-                    todayIdx = todayIdx
+                GradientBarChart(
+                    labels         = days,
+                    values         = steps.map { it.toFloat() },
+                    maxValue       = maxOf(state.stepGoal.toFloat(), steps.max().toFloat()),
+                    color          = AppColors.Blue,
+                    highlightIndex = todayIdx,
+                    valueLabel     = { v -> if (v >= 1000) "${"%.0f".format(v / 1000)}k" else "%.0f".format(v) }
                 )
             }
         }
@@ -159,14 +162,15 @@ fun WeeklyScreen(viewModel: FitnessViewModel) {
         WeekCard("Water intake per day (L) — goal: ${state.waterGoalMl/1000}.0L") {
             Spacer(Modifier.height(8.dp))
             if (totalWater == 0f) {
-                EmptyState("No water data for this week")
+                ChartEmptyState("No water data for this week")
             } else {
-                SimpleBarChart(
-                    days     = days,
-                    values   = water,
-                    maxVal   = maxOf(state.waterGoalMl / 1000f, water.max()),
-                    color    = AppColors.Green,
-                    todayIdx = todayIdx
+                GradientBarChart(
+                    labels         = days,
+                    values         = water,
+                    maxValue       = maxOf(state.waterGoalMl / 1000f, water.max()),
+                    color          = AppColors.Green,
+                    highlightIndex = todayIdx,
+                    valueLabel     = { v -> "%.1f".format(v) }
                 )
             }
         }
@@ -250,69 +254,6 @@ fun WeeklyScreen(viewModel: FitnessViewModel) {
 }
 
 @Composable
-private fun EmptyState(message: String) {
-    Box(
-        Modifier.fillMaxWidth().height(80.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(message, fontSize = 13.sp, color = AppColors.TextMuted)
-    }
-}
-
-@Composable
-private fun SimpleBarChart(
-    days: List<String>, values: List<Float>,
-    maxVal: Float, color: Color, todayIdx: Int
-) {
-    Row(
-        Modifier.fillMaxWidth().height(100.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment     = Alignment.Bottom
-    ) {
-        days.forEachIndexed { i, day ->
-            val frac = if (maxVal > 0 && values[i] > 0)
-                (values[i] / maxVal).coerceIn(0f, 1f) else 0f
-            Column(
-                Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Bottom
-            ) {
-                if (values[i] > 0) {
-                    Text(
-                        if (values[i] >= 1000) "${"%.0f".format(values[i]/1000)}k"
-                        else "%.1f".format(values[i]),
-                        fontSize  = 8.sp,
-                        color     = AppColors.TextMuted,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(Modifier.height(2.dp))
-                }
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .fillMaxHeight(frac.coerceAtLeast(0.02f))
-                        .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp))
-                        .background(
-                            when {
-                                i == todayIdx -> AppColors.Purple
-                                values[i] > 0 -> color.copy(alpha = 0.8f)
-                                else          -> AppColors.BgInset
-                            }
-                        )
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    day,
-                    fontSize   = 10.sp,
-                    color      = if (i == todayIdx) AppColors.Blue else AppColors.TextMuted,
-                    fontWeight = if (i == todayIdx) FontWeight.Medium else FontWeight.Normal
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun WeekCard(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier
@@ -332,8 +273,7 @@ private fun WeekCard(title: String, content: @Composable ColumnScope.() -> Unit)
 private fun SummaryBadge(value: String, label: String, color: Color, modifier: Modifier) {
     Column(
         modifier
-            .background(AppColors.BgCard, RoundedCornerShape(16.dp))
-            .border(1.dp, AppColors.Border, RoundedCornerShape(16.dp))
+            .background(AppColors.BgCardElevated, RoundedCornerShape(16.dp))
             .padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

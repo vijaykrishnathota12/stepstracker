@@ -36,7 +36,11 @@ data class FitnessUiState(
     val bmi           : Float   = 0f,
 
     // Reminders
-    val reminders     : List<ReminderConfig> = emptyList()
+    val reminders     : List<ReminderConfig> = emptyList(),
+
+    // Lifetime stats
+    val totalStepsAllTime : Int    = 0,
+    val memberSinceDate   : String? = null
 )
 
 class FitnessViewModel(private val repo: FitnessRepository) : ViewModel() {
@@ -59,6 +63,20 @@ class FitnessViewModel(private val repo: FitnessRepository) : ViewModel() {
         observeWeeklySteps()
         observeWeeklyWater()
         observeStreaks()
+        observeLifetimeStats()
+    }
+
+    private fun observeLifetimeStats() {
+        viewModelScope.launch {
+            repo.getTotalStepsAllTime().collect { total ->
+                _state.update { it.copy(totalStepsAllTime = total ?: 0) }
+            }
+        }
+        viewModelScope.launch {
+            repo.getFirstEntryDate().collect { date ->
+                _state.update { it.copy(memberSinceDate = date) }
+            }
+        }
     }
 
     private fun observeTodaySteps() {

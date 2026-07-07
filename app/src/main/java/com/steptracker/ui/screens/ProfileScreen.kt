@@ -5,17 +5,32 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cake
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Female
+import androidx.compose.material.icons.filled.Height
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Male
+import androidx.compose.material.icons.filled.MonitorWeight
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.*
+import com.steptracker.ui.components.MetricTile
+import com.steptracker.ui.components.PrimaryButton
 import com.steptracker.ui.theme.AppColors
 import com.steptracker.viewmodel.FitnessViewModel
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun ProfileScreen(viewModel: FitnessViewModel) {
@@ -50,72 +65,102 @@ fun ProfileScreen(viewModel: FitnessViewModel) {
         else         -> AppColors.Red
     }
 
+    val memberSince = state.memberSinceDate?.let {
+        LocalDate.parse(it).format(DateTimeFormatter.ofPattern("MMM yyyy"))
+    } ?: "New"
+
     Column(
         Modifier
             .fillMaxSize()
             .background(AppColors.BgDeep)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
     ) {
         Spacer(Modifier.height(16.dp))
-        Text("Profile", fontSize = 22.sp,
-            fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary)
-        Spacer(Modifier.height(20.dp))
+        Text(
+            "Profile", fontSize = 22.sp,
+            fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+        Spacer(Modifier.height(16.dp))
 
-        // ── Avatar + BMI card ─────────────────────────────────────────────
+        // ── Header banner: avatar + name + BMI pill ────────────────────────
         Column(
             Modifier
                 .fillMaxWidth()
-                .background(AppColors.BgCard, RoundedCornerShape(20.dp))
-                .border(1.dp, AppColors.Border, RoundedCornerShape(20.dp))
-                .padding(20.dp),
+                .background(AppColors.heroGradient(), RoundedCornerShape(24.dp))
+                .padding(horizontal = 16.dp, vertical = 24.dp)
+                .padding(horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Avatar circle
             Box(
                 Modifier
-                    .size(80.dp)
+                    .size(96.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF1E3A5F)),
+                    .background(Color(0xFF1E3A5F))
+                    .border(
+                        3.dp,
+                        Brush.sweepGradient(listOf(AppColors.Blue, AppColors.Purple, AppColors.Cyan, AppColors.Blue)),
+                        CircleShape
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     if (name.isNotEmpty()) name.first().uppercase() else "?",
-                    fontSize   = 32.sp,
+                    fontSize   = 38.sp,
                     fontWeight = FontWeight.Bold,
                     color      = AppColors.Blue
                 )
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(14.dp))
             Text(
                 if (name.isNotEmpty()) name else "Your name",
-                fontSize   = 18.sp,
+                fontSize   = 20.sp,
                 fontWeight = FontWeight.SemiBold,
                 color      = AppColors.TextPrimary
             )
             if (age.isNotEmpty()) {
                 Text("Age $age", fontSize = 13.sp, color = AppColors.TextMuted)
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
 
-            // BMI display
             if (bmi > 0f) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly
+                Box(
+                    Modifier
+                        .background(bmiColor.copy(alpha = 0.16f), RoundedCornerShape(20.dp))
+                        .border(1.dp, bmiColor.copy(alpha = 0.4f), RoundedCornerShape(20.dp))
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
                 ) {
-                    BmiStat("BMI", "%.1f".format(bmi), bmiColor)
-                    BmiStat("Status", bmiCategory, bmiColor)
-                    BmiStat("Weight", "${weight}kg", AppColors.Blue)
-                    BmiStat("Height", "${height}cm", AppColors.Purple)
+                    Text(
+                        "BMI %.1f · $bmiCategory".format(bmi),
+                        fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = bmiColor
+                    )
                 }
             } else {
                 Text(
                     "Fill in your details below to calculate BMI",
-                    fontSize = 12.sp,
-                    color    = AppColors.TextMuted
+                    fontSize = 12.sp, color = AppColors.TextMuted
                 )
             }
+        }
+        Spacer(Modifier.height(16.dp))
+
+        // ── Stats overview ─────────────────────────────────────────────────
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            MetricTile(
+                Icons.Filled.CalendarMonth, memberSince, "member since",
+                AppColors.Cyan, Modifier.weight(1f)
+            )
+            MetricTile(
+                Icons.Filled.LocalFireDepartment, "${state.currentStreak}", "day streak",
+                AppColors.Amber, Modifier.weight(1f)
+            )
+            MetricTile(
+                Icons.Filled.MonitorWeight, "%,d".format(state.totalStepsAllTime), "lifetime steps",
+                AppColors.Purple, Modifier.weight(1f)
+            )
         }
         Spacer(Modifier.height(16.dp))
 
@@ -124,6 +169,7 @@ fun ProfileScreen(viewModel: FitnessViewModel) {
             Column(
                 Modifier
                     .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
                     .background(AppColors.BgCard, RoundedCornerShape(20.dp))
                     .border(1.dp, AppColors.Border, RoundedCornerShape(20.dp))
                     .padding(18.dp)
@@ -163,62 +209,66 @@ fun ProfileScreen(viewModel: FitnessViewModel) {
         }
 
         // ── Personal details form ─────────────────────────────────────────
-        SettingSection("Personal details") {
-            ProfileField("Full name", name, "Enter your name", KeyboardType.Text) {
-                name = it; saved = false
-            }
-            Spacer(Modifier.height(10.dp))
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            SettingSection("Personal details") {
+                ProfileField(Icons.Filled.Person, "Full name", name, "Enter your name", KeyboardType.Text) {
+                    name = it; saved = false
+                }
+                Spacer(Modifier.height(14.dp))
 
-            // Gender selector
-            Text("Gender", fontSize = 12.sp, color = AppColors.TextMuted)
-            Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Male", "Female", "Other").forEach { g ->
-                    Box(
-                        Modifier
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(
-                                if (gender == g) Color(0xFF1E3A5F) else AppColors.BgInset
-                            )
-                            .border(
-                                1.dp,
-                                if (gender == g) AppColors.Blue else AppColors.Border,
-                                RoundedCornerShape(20.dp)
-                            )
-                            .clickable { gender = g; saved = false }
-                            .padding(horizontal = 14.dp, vertical = 7.dp)
-                    ) {
-                        Text(g, fontSize = 12.sp,
-                            color = if (gender == g) AppColors.Blue else AppColors.TextMuted)
+                // Gender selector
+                Text("Gender", fontSize = 12.sp, color = AppColors.TextMuted)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        Triple("Male", Icons.Filled.Male, AppColors.Blue),
+                        Triple("Female", Icons.Filled.Female, AppColors.Pink),
+                        Triple("Other", Icons.Filled.Person, AppColors.Purple)
+                    ).forEach { (g, icon, accent) ->
+                        val selected = gender == g
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(if (selected) accent.copy(alpha = 0.18f) else AppColors.BgInset)
+                                .border(
+                                    1.dp,
+                                    if (selected) accent else AppColors.Border,
+                                    RoundedCornerShape(20.dp)
+                                )
+                                .clickable { gender = g; saved = false }
+                                .padding(horizontal = 14.dp, vertical = 7.dp)
+                        ) {
+                            Icon(icon, contentDescription = null, tint = if (selected) accent else AppColors.TextMuted, modifier = Modifier.size(15.dp))
+                            Text(g, fontSize = 12.sp, color = if (selected) accent else AppColors.TextMuted)
+                        }
                     }
                 }
             }
-        }
-        Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(14.dp))
 
-        // ── Body measurements ─────────────────────────────────────────────
-        SettingSection("Body measurements") {
-            ProfileField("Age", age, "Years", KeyboardType.Number) {
-                age = it; saved = false
+            // ── Body measurements ─────────────────────────────────────────
+            SettingSection("Body measurements") {
+                ProfileField(Icons.Filled.Cake, "Age", age, "Years", KeyboardType.Number) {
+                    age = it; saved = false
+                }
+                Spacer(Modifier.height(14.dp))
+                ProfileField(Icons.Filled.Height, "Height (cm)", height, "e.g. 175", KeyboardType.Decimal) {
+                    height = it; saved = false
+                }
+                Spacer(Modifier.height(14.dp))
+                ProfileField(Icons.Filled.MonitorWeight, "Weight (kg)", weight, "e.g. 70.5", KeyboardType.Decimal) {
+                    weight = it; saved = false
+                }
             }
-            Spacer(Modifier.height(10.dp))
-            ProfileField("Height (cm)", height, "e.g. 175", KeyboardType.Decimal) {
-                height = it; saved = false
-            }
-            Spacer(Modifier.height(10.dp))
-            ProfileField("Weight (kg)", weight, "e.g. 70.5", KeyboardType.Decimal) {
-                weight = it; saved = false
-            }
-        }
-        Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(20.dp))
 
-        // ── Save button ───────────────────────────────────────────────────
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(if (saved) Color(0xFF0A2A1A) else Color(0xFF1E3A5F))
-                .clickable {
+            PrimaryButton(
+                text = "Save profile",
+                isSaved = saved,
+                savedText = "✓ Profile saved!",
+                onClick = {
                     viewModel.saveProfile(
                         name     = name,
                         age      = age.toIntOrNull() ?: 0,
@@ -228,23 +278,16 @@ fun ProfileScreen(viewModel: FitnessViewModel) {
                     )
                     saved = true
                 }
-                .padding(vertical = 16.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                if (saved) "✓ Profile saved!" else "Save profile",
-                fontSize   = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color      = if (saved) AppColors.Green else AppColors.Blue
             )
-        }
 
-        Spacer(Modifier.height(80.dp))
+            Spacer(Modifier.height(80.dp))
+        }
     }
 }
 
 @Composable
 private fun ProfileField(
+    icon: ImageVector,
     label: String,
     value: String,
     placeholder: String,
@@ -259,6 +302,9 @@ private fun ProfileField(
         placeholder   = {
             Text(placeholder, fontSize = 14.sp, color = AppColors.TextMuted)
         },
+        leadingIcon = {
+            Icon(icon, contentDescription = null, tint = AppColors.TextSecondary, modifier = Modifier.size(18.dp))
+        },
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         singleLine    = true,
         modifier      = Modifier.fillMaxWidth(),
@@ -270,14 +316,6 @@ private fun ProfileField(
             cursorColor          = AppColors.Blue
         )
     )
-}
-
-@Composable
-private fun BmiStat(label: String, value: String, color: Color) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = color)
-        Text(label, fontSize = 10.sp, color = AppColors.TextMuted)
-    }
 }
 
 @Composable

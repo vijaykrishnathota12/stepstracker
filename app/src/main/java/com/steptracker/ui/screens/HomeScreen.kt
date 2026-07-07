@@ -3,16 +3,18 @@ package com.steptracker.ui.screens
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.MonitorWeight
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.SensorsOff
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.WaterDrop
-import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,11 +24,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
+import com.steptracker.ui.components.AchievementBadge
+import com.steptracker.ui.components.MetricTile
+import com.steptracker.ui.components.OrbitraLogo
 import com.steptracker.ui.theme.AppColors
 import com.steptracker.viewmodel.FitnessViewModel
 import java.time.LocalDate
@@ -56,14 +59,7 @@ fun HomeScreen(viewModel: FitnessViewModel) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        if (AppColors.IsLight)
-                            listOf(Color(0xFFEFF6FF), Color(0xFFF8FAFF))
-                        else
-                            listOf(Color(0xFF0F1E3D), AppColors.BgDeep)
-                    )
-                )
+                .background(AppColors.heroGradient())
                 .padding(horizontal = 20.dp, vertical = 24.dp)
         ) {
             Column {
@@ -97,51 +93,32 @@ fun HomeScreen(viewModel: FitnessViewModel) {
                         }
                         Text(dateStr, fontSize = 13.sp, color = AppColors.TextMuted)
                     }
-                    MiniPlanetLogo()
+                    OrbitraLogo(size = 52.dp)
                 }
 
-                Spacer(Modifier.height(28.dp))
+                Spacer(Modifier.height(20.dp))
 
-                // ── Big Step Ring ─────────────────────────────────────────
-                BigStepRing(
-                    steps = state.todaySteps,
-                    goal  = state.stepGoal
-                )
+                // ── Big Step Ring (with soft ambient glow behind it) ───────
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier
+                            .size(280.dp)
+                            .background(AppColors.glow(ringColorFor(state.todaySteps, state.stepGoal)), CircleShape)
+                    )
+                    BigStepRing(steps = state.todaySteps, goal = state.stepGoal)
+                }
 
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(20.dp))
 
                 // ── Stats row ─────────────────────────────────────────────
                 Row(
                     Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    QuickStat(
-                        icon  = Icons.Filled.LocalFireDepartment,
-                        value = "${state.calories}",
-                        label = "kcal",
-                        color = AppColors.Orange
-                    )
-                    StatVertDivider()
-                    QuickStat(
-                        icon  = Icons.Filled.Place,
-                        value = "%.2f".format(state.distanceKm),
-                        label = "km",
-                        color = AppColors.Cyan
-                    )
-                    StatVertDivider()
-                    QuickStat(
-                        icon  = Icons.Filled.Timer,
-                        value = "${state.activeMinutes}",
-                        label = "min",
-                        color = AppColors.Purple
-                    )
-                    StatVertDivider()
-                    QuickStat(
-                        icon  = Icons.Filled.Whatshot,
-                        value = "${state.currentStreak}",
-                        label = "streak",
-                        color = AppColors.Amber
-                    )
+                    MetricTile(Icons.Filled.LocalFireDepartment, "${state.calories}", "kcal", AppColors.Orange, Modifier.weight(1f))
+                    MetricTile(Icons.Filled.Place, "%.2f".format(state.distanceKm), "km", AppColors.Cyan, Modifier.weight(1f))
+                    MetricTile(Icons.Filled.Timer, "${state.activeMinutes}", "min", AppColors.Purple, Modifier.weight(1f))
+                    MetricTile(Icons.Filled.LocalFireDepartment, "${state.currentStreak}", "streak", AppColors.Amber, Modifier.weight(1f))
                 }
             }
         }
@@ -166,9 +143,12 @@ fun HomeScreen(viewModel: FitnessViewModel) {
         Spacer(Modifier.height(16.dp))
 
         // ── Health grid ───────────────────────────────────────────────────
+        val daysWithSteps = state.weeklySteps.count { it > 0 }
+        val weeklyAvg = if (daysWithSteps > 0) state.weeklySteps.sum() / daysWithSteps else 0
+
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             HealthCard(
                 icon     = Icons.Filled.EmojiEvents,
@@ -180,8 +160,7 @@ fun HomeScreen(viewModel: FitnessViewModel) {
             HealthCard(
                 icon     = Icons.Filled.MonitorWeight,
                 title    = "BMI",
-                value    = if (state.bmi > 0) "%.1f".format(state.bmi)
-                else "Not set",
+                value    = if (state.bmi > 0) "%.1f".format(state.bmi) else "Not set",
                 gradient = when {
                     state.bmi <= 0f   -> listOf(Color(0xFF0369A1), Color(0xFF0284C7))
                     state.bmi < 18.5f -> listOf(Color(0xFFD97706), Color(0xFFF59E0B))
@@ -191,9 +170,49 @@ fun HomeScreen(viewModel: FitnessViewModel) {
                 },
                 modifier = Modifier.weight(1f)
             )
+            HealthCard(
+                icon     = Icons.AutoMirrored.Filled.TrendingUp,
+                title    = "Weekly avg",
+                value    = "%,d steps".format(weeklyAvg),
+                gradient = listOf(Color(0xFF0E7490), Color(0xFF0369A1)),
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // ── Achievements ──────────────────────────────────────────────────
+        Text(
+            "ACHIEVEMENTS", fontSize = 11.sp, color = AppColors.TextMuted,
+            fontWeight = FontWeight.Medium, letterSpacing = 0.4.sp,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            AchievementBadge(Icons.Filled.Flag, "Goal met", state.todaySteps >= state.stepGoal)
+            AchievementBadge(Icons.Filled.LocalFireDepartment, "10K steps", state.todaySteps >= 10_000)
+            AchievementBadge(Icons.Filled.WaterDrop, "Hydrated", state.waterMl >= state.waterGoalMl)
+            AchievementBadge(Icons.Filled.EmojiEvents, "Week streak", state.currentStreak >= 7)
+            AchievementBadge(Icons.Filled.MonitorWeight, "100K club", state.totalStepsAllTime >= 100_000)
         }
 
         Spacer(Modifier.height(80.dp))
+    }
+}
+
+private fun ringColorFor(steps: Int, goal: Int): Color {
+    val progress = if (goal > 0) steps.toFloat() / goal else 0f
+    return when {
+        progress >= 1f  -> AppColors.Green
+        progress > 0.6f -> AppColors.Blue
+        progress > 0.3f -> AppColors.Cyan
+        else            -> AppColors.Orange
     }
 }
 
@@ -290,16 +309,6 @@ private fun BigStepRing(steps: Int, goal: Int) {
 }
 
 @Composable
-private fun QuickStat(icon: ImageVector, value: String, label: String, color: Color) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.height(4.dp))
-        Text(value, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = color)
-        Text(label, fontSize = 11.sp, color = AppColors.TextMuted)
-    }
-}
-
-@Composable
 private fun SensorUnavailableBanner(modifier: Modifier = Modifier) {
     Row(
         modifier
@@ -316,11 +325,6 @@ private fun SensorUnavailableBanner(modifier: Modifier = Modifier) {
             fontSize = 12.sp, color = AppColors.TextSecondary, lineHeight = 16.sp
         )
     }
-}
-
-@Composable
-private fun StatVertDivider() {
-    Box(Modifier.width(1.dp).height(44.dp).background(AppColors.Border))
 }
 
 // ── Water Card ────────────────────────────────────────────────────────────────
@@ -448,48 +452,4 @@ private fun HealthCard(icon: ImageVector, title: String, value: String, gradient
             Text(value, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
         }
     }
-}
-
-// ── Mini planet logo ──────────────────────────────────────────────────────────
-@Composable
-fun MiniPlanetLogo() {
-    val rotation by rememberInfiniteTransition(label = "mini").animateFloat(
-        initialValue  = 0f, targetValue   = 360f,
-        animationSpec = infiniteRepeatable(tween(3000, easing = LinearEasing), RepeatMode.Restart),
-        label         = "rot"
-    )
-    Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val cx = size.width / 2f; val cy = size.height / 2f
-            val planet = size.minDimension * 0.28f
-            val orbitR = size.minDimension * 0.42f
-            drawCircle(color = AppColors.Blue.copy(alpha = 0.12f), radius = orbitR + 5f, center = Offset(cx, cy))
-            drawOval(color = AppColors.Blue.copy(alpha = 0.25f),
-                topLeft = Offset(cx - orbitR, cy - orbitR * 0.38f),
-                size = Size(orbitR * 2, orbitR * 0.76f), style = Stroke(1.5f))
-            drawCircle(color = Color(0xFF1A3A6A), radius = planet + 2f, center = Offset(cx, cy))
-            drawCircle(brush = Brush.radialGradient(
-                listOf(AppColors.Cyan, AppColors.Blue, Color(0xFF0D1F3C)),
-                center = Offset(cx - planet * 0.2f, cy - planet * 0.2f), radius = planet),
-                radius = planet, center = Offset(cx, cy))
-            rotate(-25f, Offset(cx, cy)) {
-                drawOval(brush = Brush.linearGradient(listOf(
-                    AppColors.Purple.copy(0f), AppColors.Purple.copy(0.8f),
-                    AppColors.Pink.copy(0.9f), AppColors.Purple.copy(0.8f), AppColors.Purple.copy(0f))),
-                    topLeft = Offset(cx - planet * 1.7f, cy - planet * 0.22f),
-                    size = Size(planet * 3.4f, planet * 0.44f), style = Stroke(3f))
-            }
-            val rad = Math.toRadians(rotation.toDouble())
-            val mx = cx + (orbitR * Math.cos(rad)).toFloat()
-            val my = cy + (orbitR * 0.38f * Math.sin(rad)).toFloat()
-            drawCircle(color = AppColors.Green.copy(0.3f), radius = 5f, center = Offset(mx, my))
-            drawCircle(color = AppColors.Green, radius = 3f, center = Offset(mx, my))
-        }
-    }
-}
-
-// ── Step Ring Card (kept for compatibility) ───────────────────────────────────
-@Composable
-fun StepRingCard(steps: Int, goal: Int, calories: Int, distanceKm: Float, activeMin: Int) {
-    BigStepRing(steps = steps, goal = goal)
 }

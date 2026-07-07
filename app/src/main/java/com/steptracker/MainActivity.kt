@@ -8,9 +8,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -21,6 +22,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -139,7 +143,7 @@ fun MainScreen(viewModel: FitnessViewModel) {
             startDestination = "home",
             modifier         = Modifier
                 .fillMaxSize()
-                .padding(bottom = 72.dp)
+                .padding(bottom = 96.dp)
         ) {
             composable("home")      { HomeScreen(viewModel) }
             composable("weekly")    { WeeklyScreen(viewModel) }
@@ -165,7 +169,7 @@ fun MainScreen(viewModel: FitnessViewModel) {
     }
 }
 
-// ── Bottom Navigation Bar ─────────────────────────────────────────────────────
+// ── Bottom Navigation Bar — floating pill, active tab expands with a label ────
 @Composable
 fun BottomNav(
     current: String,
@@ -182,43 +186,37 @@ fun BottomNav(
     Row(
         modifier
             .fillMaxWidth()
-            .background(
-                if (AppColors.IsLight) Color.White else Color(0xFF0D1526)
-            )
-            .padding(horizontal = 8.dp, vertical = 10.dp)
-            .navigationBarsPadding(),
-        horizontalArrangement = Arrangement.SpaceAround
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .shadow(14.dp, RoundedCornerShape(28.dp), ambientColor = AppColors.Blue.copy(alpha = 0.5f), spotColor = AppColors.Blue.copy(alpha = 0.5f))
+            .clip(RoundedCornerShape(28.dp))
+            .background(if (AppColors.IsLight) Color.White else AppColors.BgCardElevated)
+            .border(1.dp, AppColors.Border.copy(alpha = 0.5f), RoundedCornerShape(28.dp))
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceAround,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         items.forEach { (route, label, icon) ->
             val active = current == route
-            Column(
-                Modifier
-                    .weight(1f)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(
+                        if (active) Brush.horizontalGradient(listOf(AppColors.Blue.copy(alpha = 0.20f), AppColors.Purple.copy(alpha = 0.20f)))
+                        else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
+                    )
                     .clickable { onNav(route) }
-                    .padding(vertical = 2.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .padding(horizontal = if (active) 14.dp else 12.dp, vertical = 10.dp)
             ) {
-                // Decorative — the visible label text below already provides
-                // the accessible name for this clickable region.
                 Icon(
-                    icon, contentDescription = null,
+                    icon, contentDescription = if (active) null else label,
                     tint = if (active) AppColors.Blue else AppColors.TextMuted,
                     modifier = Modifier.size(20.dp)
                 )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    label,
-                    fontSize   = 10.sp,
-                    color      = if (active) AppColors.Blue else AppColors.TextMuted,
-                    fontWeight = if (active) FontWeight.Medium else FontWeight.Normal
-                )
                 if (active) {
-                    Spacer(Modifier.height(3.dp))
-                    Box(
-                        Modifier
-                            .size(4.dp)
-                            .background(AppColors.Blue, CircleShape)
-                    )
+                    Text(label, fontSize = 12.sp, color = AppColors.Blue, fontWeight = FontWeight.Medium)
                 }
             }
         }

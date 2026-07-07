@@ -15,6 +15,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
 import com.steptracker.data.model.WeightEntry
+import com.steptracker.ui.components.ChartEmptyState
+import com.steptracker.ui.components.GradientAreaChart
+import com.steptracker.ui.components.PrimaryButton
 import com.steptracker.ui.theme.AppColors
 import com.steptracker.viewmodel.FitnessViewModel
 import java.time.LocalDate
@@ -135,25 +138,19 @@ fun WeightScreen(viewModel: FitnessViewModel) {
                     }
                 )
 
-                Box(
-                    Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (saved) Color(0xFF0A2A1A) else Color(0xFF1E3A5F))
-                        .clickable {
-                            newWeight.toFloatOrNull()?.let { w ->
-                                viewModel.logWeight(w)
-                                saved = true
-                            }
+                PrimaryButton(
+                    text = "Log",
+                    isSaved = saved,
+                    savedText = "✓",
+                    fullWidth = false,
+                    horizontalPadding = 20.dp,
+                    onClick = {
+                        newWeight.toFloatOrNull()?.let { w ->
+                            viewModel.logWeight(w)
+                            saved = true
                         }
-                        .padding(horizontal = 16.dp, vertical = 14.dp)
-                ) {
-                    Text(
-                        if (saved) "✓" else "Log",
-                        fontSize   = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color      = if (saved) AppColors.Green else AppColors.Blue
-                    )
-                }
+                    }
+                )
             }
 
             if (state.todayWeightKg > 0f) {
@@ -212,17 +209,15 @@ fun WeightScreen(viewModel: FitnessViewModel) {
             Spacer(Modifier.height(14.dp))
 
             if (weekWeights.isEmpty()) {
-                Box(
-                    Modifier.fillMaxWidth().height(100.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("No weight logged this week",
-                        fontSize = 13.sp, color = AppColors.TextMuted)
-                }
+                ChartEmptyState("No weight logged this week")
             } else {
-                WeightBarChart(
-                    weekStart   = weekStart,
-                    weekWeights = weekWeights
+                val days = listOf("Mon","Tue","Wed","Thu","Fri","Sat","Sun")
+                val weightMap = weekWeights.associate { it.dateKey to it.weightKg }
+                val values = (0..6).map { i -> weightMap[weekStart.plusDays(i.toLong()).toString()] ?: 0f }
+                GradientAreaChart(
+                    labels = days.map { it.first().toString() },
+                    values = values,
+                    color  = AppColors.Blue
                 )
             }
         }
@@ -344,63 +339,6 @@ fun WeightScreen(viewModel: FitnessViewModel) {
         }
 
         Spacer(Modifier.height(80.dp))
-    }
-}
-
-@Composable
-private fun WeightBarChart(
-    weekStart: LocalDate,
-    weekWeights: List<WeightEntry>
-) {
-    val days = listOf("Mon","Tue","Wed","Thu","Fri","Sat","Sun")
-    val weightMap = weekWeights.associate { it.dateKey to it.weightKg }
-
-    val values = (0..6).map { i ->
-        val date = weekStart.plusDays(i.toLong())
-        weightMap[date.toString()] ?: 0f
-    }
-
-    val maxVal = values.filter { it > 0 }.maxOrNull() ?: 100f
-    val minVal = values.filter { it > 0 }.minOrNull() ?: 0f
-    val range  = (maxVal - minVal).coerceAtLeast(5f)
-
-    Row(
-        Modifier.fillMaxWidth().height(120.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment     = Alignment.Bottom
-    ) {
-        days.forEachIndexed { i, day ->
-            val v    = values[i]
-            val frac = if (v > 0) ((v - minVal + 2f) / (range + 4f)).coerceIn(0.05f, 1f) else 0f
-
-            Column(
-                Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Bottom
-            ) {
-                if (v > 0) {
-                    Text(
-                        "%.1f".format(v),
-                        fontSize  = 8.sp,
-                        color     = AppColors.TextMuted,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(Modifier.height(2.dp))
-                }
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .fillMaxHeight(frac)
-                        .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp))
-                        .background(
-                            if (v > 0) AppColors.Blue.copy(alpha = 0.8f)
-                            else AppColors.BgInset
-                        )
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(day, fontSize = 10.sp, color = AppColors.TextMuted)
-            }
-        }
     }
 }
 

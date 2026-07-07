@@ -23,6 +23,12 @@ interface StepDao {
 
     @Query("SELECT * FROM step_entries WHERE dateKey BETWEEN :fromDate AND :toDate ORDER BY dateKey ASC")
     suspend fun getStepEntriesInRange(fromDate: String, toDate: String): List<StepEntry>
+
+    @Query("SELECT SUM(steps) FROM step_entries")
+    fun getTotalStepsAllTime(): Flow<Int?>
+
+    @Query("SELECT MIN(dateKey) FROM step_entries")
+    fun getFirstEntryDate(): Flow<String?>
 }
 
 @Dao
