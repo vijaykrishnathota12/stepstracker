@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Scale
 import androidx.compose.material.icons.filled.SensorsOff
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.*
@@ -40,6 +41,7 @@ import com.steptracker.ui.components.MetricTile
 import com.steptracker.ui.components.OrbitraLogo
 import com.steptracker.ui.theme.AppColors
 import com.steptracker.ui.theme.Season
+import com.steptracker.util.ShareCards
 import com.steptracker.viewmodel.FitnessViewModel
 import java.time.LocalDate
 import java.time.LocalTime
@@ -103,14 +105,14 @@ fun HomeScreen(viewModel: FitnessViewModel) {
                         )
                         if (firstName.isNotEmpty()) {
                             Text(
-                                "$firstName! 👋",
+                                "$firstName!",
                                 fontSize   = 28.sp,
                                 fontWeight = FontWeight.Bold,
                                 color      = AppColors.TextPrimary
                             )
                         } else {
                             Text(
-                                "Welcome! 👋",
+                                "Welcome!",
                                 fontSize   = 28.sp,
                                 fontWeight = FontWeight.Bold,
                                 color      = AppColors.TextPrimary
@@ -130,7 +132,7 @@ fun HomeScreen(viewModel: FitnessViewModel) {
                             .size(252.dp)
                             .background(AppColors.ringGlow(AppColors.Blue), CircleShape)
                     )
-                    BigStepRing(steps = state.todaySteps, goal = state.stepGoal)
+                    BigStepRing(steps = state.todaySteps, goal = state.stepGoal, streak = state.currentStreak, dateStr = dateStr)
                 }
 
                 Spacer(Modifier.height(20.dp))
@@ -239,14 +241,16 @@ fun HomeScreen(viewModel: FitnessViewModel) {
 
 // ── Big Step Ring ─────────────────────────────────────────────────────────────
 @Composable
-private fun BigStepRing(steps: Int, goal: Int) {
+private fun BigStepRing(steps: Int, goal: Int, streak: Int, dateStr: String) {
     val progress     = (steps.toFloat() / goal.toFloat()).coerceIn(0f, 1f)
     val animProgress by animateFloatAsState(
         targetValue   = progress,
         animationSpec = tween(1400, easing = FastOutSlowInEasing),
         label         = "ring"
     )
+    val context = LocalContext.current
 
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
     Box(
         Modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center
@@ -326,6 +330,29 @@ private fun BigStepRing(steps: Int, goal: Int) {
                 }
             }
         }
+    }
+
+    if (progress >= 1f) {
+        Spacer(Modifier.height(10.dp))
+        Row(
+            Modifier
+                .clip(RoundedCornerShape(20.dp))
+                .background(AppColors.BgCardElevated)
+                .clickable {
+                    val bitmap = ShareCards.renderDailyCard(steps, goal, dateStr, streak)
+                    ShareCards.shareToWhatsApp(
+                        context, bitmap, "orbitra_daily_goal.png",
+                        "I just hit %,d steps today on Orbitra! 🏆".format(steps)
+                    )
+                }
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(Icons.Filled.Share, contentDescription = null, tint = AppColors.Blue, modifier = Modifier.size(14.dp))
+            Text("Share achievement", fontSize = 12.sp, color = AppColors.Blue, fontWeight = FontWeight.Medium)
+        }
+    }
     }
 }
 

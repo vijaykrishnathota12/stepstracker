@@ -202,8 +202,17 @@ private fun OverviewContent(state: FitnessUiState, monthOffset: Int) {
         // Weekly step bar chart
         if (weeklyTotal > 0) {
             InsightCard("Steps, last 7 days") {
-                val days  = listOf("M","T","W","T","F","S","S")
-                val today = java.time.LocalDate.now().dayOfWeek.value - 1
+                // state.weeklySteps is a rolling 7-day window ending today (see
+                // FitnessViewModel.alignToLastWeek), NOT a fixed Mon-Sun week — so
+                // labels must be derived from the actual dates in that window
+                // rather than a hardcoded M..S sequence, which only lined up by
+                // coincidence when "today" happened to be a Sunday.
+                val today = LocalDate.now()
+                val days  = (6 downTo 0).map { offset ->
+                    today.minusDays(offset.toLong())
+                        .dayOfWeek
+                        .getDisplayName(java.time.format.TextStyle.NARROW, java.util.Locale.getDefault())
+                }
                 val words = state.weeklySteps
                     .mapNotNull { v -> if (v > 0) (if (v >= state.stepGoal) "Goal met" else "Below goal") else null }
                     .groupingBy { it }.eachCount().toList()
@@ -213,7 +222,7 @@ private fun OverviewContent(state: FitnessUiState, monthOffset: Int) {
                     maxValue       = maxOf(state.stepGoal.toFloat(), state.weeklySteps.maxOrNull()?.toFloat() ?: 0f),
                     color          = AppColors.Blue,
                     wordCloudWords = words,
-                    highlightIndex = today,
+                    highlightIndex = 6,
                     height         = 80.dp
                 )
             }

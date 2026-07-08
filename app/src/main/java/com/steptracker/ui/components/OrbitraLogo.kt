@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -52,6 +53,7 @@ fun OrbitraLogo(size: Dp, animated: Boolean = true, modifier: Modifier = Modifie
             val cy = this.size.height / 2f
             val planet = this.size.minDimension * 0.28f
             val orbitR = this.size.minDimension * 0.44f
+            val tiltDeg = -22f
 
             // Outer ambient glow
             drawCircle(
@@ -59,6 +61,76 @@ fun OrbitraLogo(size: Dp, animated: Boolean = true, modifier: Modifier = Modifie
                 radius = orbitR + planet * 0.6f,
                 center = Offset(cx, cy)
             )
+
+            // Saturn-style rings: a wide outer band plus a narrower inner band
+            // (a hint of the Cassini division). Each is split into a back half,
+            // drawn before the planet, and a front half, drawn after — so the
+            // ring visually passes *behind* the planet on one side and *in
+            // front* on the other, instead of a single stroke sitting flatly
+            // on top of the planet's face.
+            val outerStroke = Stroke(width = this.size.minDimension * 0.05f, cap = StrokeCap.Round)
+            val innerStroke = Stroke(width = this.size.minDimension * 0.026f, cap = StrokeCap.Round)
+            val outerBrush = Brush.linearGradient(
+                listOf(
+                    AppColors.Purple.copy(alpha = 0f),
+                    AppColors.Purple.copy(alpha = 0.85f),
+                    AppColors.Pink.copy(alpha = 0.95f),
+                    AppColors.Purple.copy(alpha = 0.85f),
+                    AppColors.Purple.copy(alpha = 0f)
+                )
+            )
+            val innerBrush = Brush.linearGradient(
+                listOf(
+                    AppColors.Pink.copy(alpha = 0f),
+                    AppColors.Pink.copy(alpha = 0.55f),
+                    AppColors.Purple.copy(alpha = 0.65f),
+                    AppColors.Pink.copy(alpha = 0.55f),
+                    AppColors.Pink.copy(alpha = 0f)
+                )
+            )
+            val outerTopLeft = Offset(cx - orbitR, cy - orbitR * 0.36f)
+            val outerSize    = Size(orbitR * 2f, orbitR * 0.72f)
+            val innerR       = orbitR * 0.76f
+            val innerTopLeft = Offset(cx - innerR, cy - innerR * 0.36f)
+            val innerSize    = Size(innerR * 2f, innerR * 0.72f)
+
+            fun DrawScope.drawRingHalf(back: Boolean) {
+                val startAngle = if (back) 180f else 0f
+                rotate(degrees = tiltDeg, pivot = Offset(cx, cy)) {
+                    drawArc(
+                        brush = innerBrush, startAngle = startAngle, sweepAngle = 180f,
+                        useCenter = false, topLeft = innerTopLeft, size = innerSize, style = innerStroke
+                    )
+                    drawArc(
+                        brush = outerBrush, startAngle = startAngle, sweepAngle = 180f,
+                        useCenter = false, topLeft = outerTopLeft, size = outerSize, style = outerStroke
+                    )
+                }
+            }
+
+            // Satellite position along the (tilted) outer ring — tilt is applied
+            // manually here so we know, per-frame, whether it's on the back or
+            // front half and can draw it in the matching pass below.
+            val tiltRad = Math.toRadians(tiltDeg.toDouble())
+            val cosT = Math.cos(tiltRad)
+            val sinT = Math.sin(tiltRad)
+            val rad = Math.toRadians(rotation.toDouble())
+            val localX = orbitR.toDouble() * Math.cos(rad)
+            val localY = orbitR.toDouble() * 0.38 * Math.sin(rad)
+            val satBehindPlanet = Math.sin(rad) < 0.0
+            val satCenter = Offset(
+                (cx + (localX * cosT - localY * sinT)).toFloat(),
+                (cy + (localX * sinT + localY * cosT)).toFloat()
+            )
+
+            fun DrawScope.drawSatellite() {
+                drawCircle(color = AppColors.Green.copy(alpha = 0.35f), radius = planet * 0.22f, center = satCenter)
+                drawCircle(color = AppColors.Green, radius = planet * 0.12f, center = satCenter)
+            }
+
+            // Back half of the rings (+ satellite, if it's currently there) — under the planet
+            drawRingHalf(back = true)
+            if (satBehindPlanet) drawSatellite()
 
             // Planet core shadow + ocean body
             val planetCenter = Offset(cx, cy)
@@ -124,30 +196,10 @@ fun OrbitraLogo(size: Dp, animated: Boolean = true, modifier: Modifier = Modifie
                 )
             }
 
-            // Orbit ring — gradient stroke that fades out at both ends
-            rotate(degrees = -22f, pivot = Offset(cx, cy)) {
-                drawOval(
-                    brush = Brush.linearGradient(
-                        listOf(
-                            AppColors.Purple.copy(alpha = 0f),
-                            AppColors.Purple.copy(alpha = 0.85f),
-                            AppColors.Pink.copy(alpha = 0.95f),
-                            AppColors.Purple.copy(alpha = 0.85f),
-                            AppColors.Purple.copy(alpha = 0f)
-                        )
-                    ),
-                    topLeft = Offset(cx - orbitR, cy - orbitR * 0.36f),
-                    size = Size(orbitR * 2, orbitR * 0.72f),
-                    style = Stroke(width = this.size.minDimension * 0.035f)
-                )
-            }
-
-            // Satellite traveling the ring
-            val rad = Math.toRadians(rotation.toDouble())
-            val sx = cx + (orbitR * Math.cos(rad)).toFloat()
-            val sy = cy + (orbitR * 0.38f * Math.sin(rad)).toFloat()
-            drawCircle(color = AppColors.Green.copy(alpha = 0.35f), radius = planet * 0.22f, center = Offset(sx, sy))
-            drawCircle(color = AppColors.Green, radius = planet * 0.12f, center = Offset(sx, sy))
+            // Front half of the rings (+ satellite, if it's currently there) —
+            // drawn over the planet, hugging its lower edge like Saturn's rings.
+            drawRingHalf(back = false)
+            if (!satBehindPlanet) drawSatellite()
         }
     }
 }

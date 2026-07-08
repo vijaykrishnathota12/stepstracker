@@ -5,9 +5,13 @@ import com.steptracker.data.model.*
 import com.steptracker.data.repository.FitnessRepository
 import com.steptracker.data.repository.WeatherInfo
 import com.steptracker.data.repository.WeatherRepository
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+
+/** One-shot event: the daily step goal was just reached for the first time today. */
+data class DailyGoalReached(val steps: Int, val goal: Int)
 
 data class FitnessUiState(
     val todaySteps    : Int     = 0,
@@ -63,6 +67,9 @@ class FitnessViewModel(
     )
     val uiState: StateFlow<FitnessUiState> = _state.asStateFlow()
 
+    private val _goalCelebrations = Channel<DailyGoalReached>(Channel.BUFFERED)
+    val goalCelebrations: Flow<DailyGoalReached> = _goalCelebrations.receiveAsFlow()
+
     init {
         observeTodaySteps()
         observeTodayWater()
@@ -74,6 +81,44 @@ class FitnessViewModel(
         observeWeeklyWater()
         observeStreaks()
         observeLifetimeStats()
+        observeBmi()
+        observeGoalCelebration()
+    }
+
+    // Fires once per calendar day, the moment steps cross the goal — guarded by
+    // a persisted "already celebrated today" flag so reopening the app later
+    // the same day (once steps are already >= goal) doesn't replay it.
+    private fun observeGoalCelebration() {
+        viewModelScope.launch {
+            combine(repo.getTodaySteps(), repo.getUserGoals()) { entry, goals ->
+                (entry?.steps ?: 0) to (goals?.dailyStepGoal ?: 10_000)
+            }.collect { (steps, goal) ->
+                if (steps > 0 && steps >= goal && !repo.hasCelebratedGoalToday()) {
+                    repo.markGoalCelebratedToday()
+                    _goalCelebrations.send(DailyGoalReached(steps, goal))
+                }
+            }
+        }
+    }
+
+    // Single source of truth for BMI, shared by Home/Profile/Weight screens.
+    // Weight can be updated from two places — the profile form and the
+    // dedicated weight log — so BMI must be derived from whichever is more
+    // recent (the latest logged weight entry) rather than from profile.weightKg
+    // alone, or logging a new weight there wouldn't move the BMI shown elsewhere.
+    private fun observeBmi() {
+        viewModelScope.launch {
+            combine(repo.getProfile(), repo.getRecentWeights()) { profile, weights ->
+                val heightCm = profile?.heightCm ?: 0f
+                val latestWeightKg = weights.firstOrNull()?.weightKg ?: profile?.weightKg ?: 0f
+                if (heightCm > 0 && latestWeightKg > 0) {
+                    val heightM = heightCm / 100f
+                    latestWeightKg / (heightM * heightM)
+                } else 0f
+            }.collect { bmi ->
+                _state.update { it.copy(bmi = bmi) }
+            }
+        }
     }
 
     private fun observeLifetimeStats() {
@@ -131,11 +176,6 @@ class FitnessViewModel(
         viewModelScope.launch {
             repo.getProfile().collect { profile ->
                 profile?.let { p ->
-                    val bmi = if (p.heightCm > 0) {
-                        val heightM = p.heightCm / 100f
-                        p.weightKg / (heightM * heightM)
-                    } else 0f
-
                     _state.update {
                         it.copy(
                             userName      = p.name,
@@ -143,8 +183,7 @@ class FitnessViewModel(
                             userHeightCm  = p.heightCm,
                             userWeightKg  = p.weightKg,
                             userGender    = p.gender,
-                            userPhotoPath = p.photoPath,
-                            bmi           = bmi
+                            userPhotoPath = p.photoPath
                         )
                     }
                 }

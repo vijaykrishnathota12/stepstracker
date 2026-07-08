@@ -4,15 +4,44 @@ import android.content.Context
 import com.steptracker.data.db.AppDatabase
 import com.steptracker.data.model.*
 import com.steptracker.notifications.NotificationHelper
+import com.steptracker.widget.WidgetUpdater
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
+/** One-shot snapshot of today's numbers, used by the home-screen widgets. */
+data class WidgetSnapshot(
+    val steps: Int,
+    val stepGoal: Int,
+    val waterMl: Int,
+    val waterGoalMl: Int,
+    val calories: Int,
+    val distanceKm: Float
+)
+
+@OptIn(ExperimentalCoroutinesApi::class)
 class FitnessRepository(private val db: AppDatabase, private val context: Context) {
 
     private val fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd")
     private val today get() = LocalDate.now().format(fmt)
     private val prefs get() = context.getSharedPreferences("orbitra_prefs", Context.MODE_PRIVATE)
+
+    // A Flow built from `today` once (e.g. `db.dao().query(today)`) stays bound to
+    // whatever date it was created with — it never rolls over at midnight on its
+    // own. Re-deriving the date on a timer and flatMapLatest-ing onto it means any
+    // "today" query switches to the new date shortly after midnight even if the
+    // app/process has been alive since the previous day.
+    private fun currentDateFlow(): Flow<String> = flow {
+        while (true) {
+            emit(today)
+            delay(30_000)
+        }
+    }.distinctUntilChanged()
 
     // ── Preferences (theme) ──────────────────────────────────────────────────
     fun isDarkTheme(): Boolean = prefs.getBoolean("dark_theme", true)
@@ -23,12 +52,12 @@ class FitnessRepository(private val db: AppDatabase, private val context: Contex
 
     // ── Steps ──────────────────────────────────────────────────────────────
     fun getTodaySteps(): Flow<StepEntry?> =
-        db.stepDao().getStepEntry(today)
+        currentDateFlow().flatMapLatest { date -> db.stepDao().getStepEntry(date) }
 
-    fun getWeeklySteps(): Flow<List<StepEntry>> {
-        val from = LocalDate.now().minusDays(6).format(fmt)
-        return db.stepDao().getStepsFrom(from)
-    }
+    fun getWeeklySteps(): Flow<List<StepEntry>> =
+        currentDateFlow().flatMapLatest {
+            db.stepDao().getStepsFrom(LocalDate.now().minusDays(6).format(fmt))
+        }
 
     fun getAllStepEntries(): Flow<List<StepEntry>> =
         db.stepDao().getAllStepEntries()
@@ -47,7 +76,7 @@ class FitnessRepository(private val db: AppDatabase, private val context: Contex
     // `step_offset` carries forward whatever we'd already recorded today so a
     // reboot can't lose steps, and a new baseline is taken from the
     // post-reboot sensor reading.
-    suspend fun addSteps(totalSensorSteps: Int) {
+    suspend fun addSteps(totalSensorSteps: Int): Int {
         val savedDate = prefs.getString("baseline_date", "")
         val baseline  = prefs.getInt("step_baseline", -1)
         val offset    = prefs.getInt("step_offset", 0)
@@ -80,6 +109,23 @@ class FitnessRepository(private val db: AppDatabase, private val context: Contex
                 activeMinutes  = todaySteps / 110
             )
         )
+        WidgetUpdater.updateAll(context)
+        return todaySteps
+    }
+
+    /** One-shot read for the home-screen widgets — avoids collecting live Flows from a BroadcastReceiver. */
+    suspend fun getWidgetSnapshot(): WidgetSnapshot {
+        val entry = db.stepDao().getStepEntryOnce(today)
+        val goals = db.goalsDao().getGoalsOnce() ?: UserGoals()
+        val waterMl = db.waterDao().getTotalWaterForDayOnce(today) ?: 0
+        return WidgetSnapshot(
+            steps      = entry?.steps ?: 0,
+            stepGoal   = goals.dailyStepGoal,
+            waterMl    = waterMl,
+            waterGoalMl = goals.dailyWaterGoalMl,
+            calories   = entry?.caloriesBurned ?: 0,
+            distanceKm = entry?.distanceKm ?: 0f
+        )
     }
 
     fun hasStepSensor(): Boolean {
@@ -97,15 +143,16 @@ class FitnessRepository(private val db: AppDatabase, private val context: Contex
         } else {
             db.waterDao().removeLastEntry(today)
         }
+        WidgetUpdater.updateAll(context)
     }
 
     fun getTodayWaterMl(): Flow<Int?> =
-        db.waterDao().getTotalWaterForDay(today)
+        currentDateFlow().flatMapLatest { date -> db.waterDao().getTotalWaterForDay(date) }
 
-    fun getWeeklyWaterTotals(): Flow<List<DailyTotal>> {
-        val from = LocalDate.now().minusDays(6).format(fmt)
-        return db.waterDao().getDailyWaterFrom(from)
-    }
+    fun getWeeklyWaterTotals(): Flow<List<DailyTotal>> =
+        currentDateFlow().flatMapLatest {
+            db.waterDao().getDailyWaterFrom(LocalDate.now().minusDays(6).format(fmt))
+        }
 
     suspend fun getWaterInRange(fromDate: String, toDate: String): List<DailyTotal> =
         db.waterDao().getDailyWaterInRange(fromDate, toDate)
@@ -138,7 +185,7 @@ class FitnessRepository(private val db: AppDatabase, private val context: Contex
         db.weightDao().getWeightsFrom(fromDate)
 
     fun getTodayWeight(): Flow<WeightEntry?> =
-        db.weightDao().getWeightForDay(today)
+        currentDateFlow().flatMapLatest { date -> db.weightDao().getWeightForDay(date) }
 
     suspend fun getWeightsInRange(fromDate: String, toDate: String): List<WeightEntry> =
         db.weightDao().getWeightsInRange(fromDate, toDate)
@@ -155,5 +202,15 @@ class FitnessRepository(private val db: AppDatabase, private val context: Contex
         val updated = current.copy(enabled = enabled)
         db.reminderDao().update(updated)
         NotificationHelper.scheduleReminder(context, updated)
+    }
+
+    // ── Goal celebration (sound + share prompt) ───────────────────────────────
+    // Guards the one-shot "you hit your goal" celebration so it fires once per
+    // calendar day even if the app is reopened after already celebrating.
+    fun hasCelebratedGoalToday(): Boolean =
+        prefs.getString("goal_celebrated_date", "") == today
+
+    fun markGoalCelebratedToday() {
+        prefs.edit().putString("goal_celebrated_date", today).apply()
     }
 }

@@ -52,7 +52,8 @@ class WeatherRepository(private val context: Context) {
             try {
                 lm.getLastKnownLocation(provider)?.let { return it }
             } catch (e: SecurityException) {
-                return null
+                // Coarse-only access can throw for some providers (e.g. GPS) —
+                // keep trying the rest instead of giving up on the whole lookup.
             }
         }
         return requestSingleLocationUpdate(lm)

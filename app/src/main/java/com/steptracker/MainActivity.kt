@@ -8,6 +8,7 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,9 +28,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -38,12 +42,18 @@ import com.steptracker.data.db.AppDatabase
 import com.steptracker.data.repository.FitnessRepository
 import com.steptracker.data.repository.WeatherRepository
 import com.steptracker.notifications.NotificationHelper
+import com.steptracker.ui.components.PrimaryButton
 import com.steptracker.ui.screens.*
 import com.steptracker.ui.theme.AppColors
 import com.steptracker.ui.theme.StepTrackerTheme
+import com.steptracker.util.AchievementSound
+import com.steptracker.util.ShareCards
+import com.steptracker.viewmodel.DailyGoalReached
 import com.steptracker.viewmodel.FitnessViewModel
 import com.steptracker.viewmodel.FitnessViewModelFactory
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 class MainActivity : ComponentActivity() {
 
@@ -174,6 +184,79 @@ fun MainScreen(viewModel: FitnessViewModel) {
             },
             modifier = Modifier.align(Alignment.BottomCenter)
         )
+
+        // Lives here (not inside HomeScreen) so it keeps working — and doesn't
+        // replay — no matter which tab is showing when the goal is crossed.
+        GoalCelebrationHost(viewModel)
+    }
+}
+
+// ── Goal-reached celebration: sound + share prompt ──────────────────────────
+@Composable
+private fun GoalCelebrationHost(viewModel: FitnessViewModel) {
+    val context by rememberUpdatedState(LocalContext.current)
+    val state by viewModel.uiState.collectAsState()
+    var celebration by remember { mutableStateOf<DailyGoalReached?>(null) }
+
+    LaunchedEffect(viewModel) {
+        viewModel.goalCelebrations.collect { event ->
+            AchievementSound.play(context)
+            celebration = event
+        }
+    }
+
+    val event = celebration ?: return
+    val dateLabel = remember(event) {
+        LocalDate.now().format(DateTimeFormatter.ofPattern("MMM d, yyyy"))
+    }
+    val bitmap = remember(event) {
+        ShareCards.renderDailyCard(event.steps, event.goal, dateLabel, state.currentStreak)
+    }
+
+    Dialog(onDismissRequest = { celebration = null }) {
+        Column(
+            Modifier
+                .clip(RoundedCornerShape(28.dp))
+                .background(AppColors.BgCardElevated)
+                .padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("🎉 Goal reached!", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = AppColors.TextPrimary)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "You hit %,d steps today".format(event.steps),
+                fontSize = 13.sp, color = AppColors.TextMuted
+            )
+            Spacer(Modifier.height(16.dp))
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = "Achievement card",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .clip(RoundedCornerShape(20.dp))
+            )
+            Spacer(Modifier.height(16.dp))
+            PrimaryButton(
+                text = "Share to WhatsApp",
+                onClick = {
+                    ShareCards.shareToWhatsApp(
+                        context, bitmap, "orbitra_daily_goal.png",
+                        "I just hit %,d steps today on Orbitra! 🏆".format(event.steps)
+                    )
+                    celebration = null
+                }
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "Maybe later",
+                fontSize = 13.sp,
+                color = AppColors.TextMuted,
+                modifier = Modifier
+                    .clickable { celebration = null }
+                    .padding(6.dp)
+            )
+        }
     }
 }
 

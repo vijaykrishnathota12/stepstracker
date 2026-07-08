@@ -56,6 +56,9 @@ interface WaterDao {
         WHERE dateKey BETWEEN :fromDate AND :toDate GROUP BY dateKey ORDER BY dateKey ASC
     """)
     suspend fun getDailyWaterInRange(fromDate: String, toDate: String): List<DailyTotal>
+
+    @Query("SELECT SUM(amountMl) FROM water_entries WHERE dateKey = :dateKey")
+    suspend fun getTotalWaterForDayOnce(dateKey: String): Int?
 }
 
 @Dao
@@ -65,6 +68,9 @@ interface GoalsDao {
 
     @Query("SELECT * FROM user_goals WHERE id = 1")
     fun getGoals(): Flow<UserGoals?>
+
+    @Query("SELECT * FROM user_goals WHERE id = 1")
+    suspend fun getGoalsOnce(): UserGoals?
 }
 
 // ── NEW: Profile DAO ──────────────────────────────────────────────────────────

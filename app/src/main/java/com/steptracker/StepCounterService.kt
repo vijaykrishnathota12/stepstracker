@@ -36,9 +36,9 @@ class StepCounterService : Service(), SensorEventListener {
                 // This runs for the lifetime of a long-running foreground service —
                 // a single bad write must not crash the whole app/service.
                 try {
-                    repo.addSteps(totalSteps)
+                    val todaySteps = repo.addSteps(totalSteps)
                     val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-                    nm.notify(NOTIF_ID, buildNotification(totalSteps))
+                    nm.notify(NOTIF_ID, buildNotification(todaySteps))
                 } catch (e: Exception) {
                     Log.e("StepCounterService", "Failed to record step update", e)
                 }

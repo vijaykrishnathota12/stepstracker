@@ -48,10 +48,10 @@ fun WeightScreen(viewModel: FitnessViewModel) {
     }
 
     val latestWeight = state.recentWeights.firstOrNull()?.weightKg ?: state.userWeightKg
-    val bmi = if (state.userHeightCm > 0 && latestWeight > 0) {
-        val h = state.userHeightCm / 100f
-        latestWeight / (h * h)
-    } else 0f
+    // state.bmi is the single shared source of truth (FitnessViewModel.observeBmi) —
+    // keeping this screen's BMI in sync with Profile/Home rather than recomputing
+    // it from a possibly-stale weight source.
+    val bmi = state.bmi
 
     val bmiCategory = when {
         bmi <= 0f   -> "Set height in profile"
